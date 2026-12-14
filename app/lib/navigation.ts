@@ -1,3 +1,4 @@
+import { rolesForPage } from './staff-access'
 import {
   ChartNoAxesCombined,
   Gauge,
@@ -36,14 +37,14 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     path: '/research/runtime',
     labelKey: 'researchRuntime',
     icon: Cpu,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('research-runtime'),
   },
   {
     key: 'method-skill-center',
     path: '/method-skill-center',
     labelKey: 'methodSkillCenter',
     icon: Library,
-    requiredRoles: ['admin', 'operator'],
+    requiredRoles: rolesForPage('method-skill-center'),
   },
   {
     key: 'reference',
