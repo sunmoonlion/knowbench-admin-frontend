@@ -63,6 +63,32 @@ const feedback = z
     restricted: z.boolean(),
   })
   .strict()
+const ordinal = z.number().int().positive()
+export const commandClaims = z
+  .strictObject({
+    since_submission: z.boolean(),
+    acknowledgement: z.enum(['received', 'unknown', 'ambiguous']),
+    items: z
+      .array(
+        z.strictObject({
+          ordinal,
+          claimed_at: timestamp,
+          dispatch_started_at: timestamp.nullable(),
+          closed_at: timestamp.nullable(),
+          changed_generation: z.boolean().nullable(),
+          state: z.enum(['claimed', 'dispatching', 'requeued', 'confirmed', 'cancelled', 'check']),
+        }),
+      )
+      .max(5),
+    before: ordinal.nullable(),
+  })
+  .refine(
+    (p) =>
+      (p.before === null || p.before === p.items.at(-1)?.ordinal) &&
+      p.items.every((item, i) => !i || item.ordinal < p.items[i - 1].ordinal),
+  )
+export type CommandClaims = z.infer<typeof commandClaims>
+
 export const inspection = z
   .object({
     summary: row,
@@ -73,6 +99,7 @@ export const inspection = z
     continuation: z
       .strictObject({
         checked_at: timestamp,
+        claims: commandClaims.nullish(),
         state: z.enum([
           'unverified',
           'returned',

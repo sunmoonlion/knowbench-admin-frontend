@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { useLocale } from 'next-intl'
 import { z } from 'zod'
+import { ClaimHistory } from './command-claims'
 import { Button } from '@/components/ui/button'
 import {
   category,
@@ -333,7 +334,7 @@ function IssueDetails({
   const endpoint = api + '/' + id
   const active = useRef(true)
   const assignment = useRef<string | null>(null)
-  const review = useRef<(() => Promise<void>) | null>(null)
+  const review = useRef<((before?: number) => Promise<void>) | null>(null)
   const [version, refresh] = useState(0)
   function reload() {
     if (!active.current) return
@@ -362,8 +363,19 @@ function IssueDetails({
       setChoices(null)
       close.current(message)
     }
-    async function current() {
-      const facts = inspection.parse(await requestJson(endpoint, { signal: controller.signal }))
+    async function current(before?: number) {
+      const page = before
+        ? '?' +
+          new URLSearchParams({
+            before_claim: String(before),
+            current_assignment: assignment.current ?? '',
+          }).toString()
+        : ''
+      const facts = inspection.parse(
+        await requestJson(endpoint + page, { signal: controller.signal }),
+      )
+      if (before && facts.continuation?.claims?.items.some((item) => item.ordinal >= before))
+        throw Error()
       if (facts.summary.issue_id !== id || facts.summary.queue !== 'mine') throw Error()
       if (assignment.current && assignment.current !== facts.assignment_id) throw Error()
       return facts
@@ -375,10 +387,10 @@ function IssueDetails({
         assignment.current = facts.assignment_id
         // A read of the same assignment keeps the operator's unsent form
         // mounted. The stream must also retain the latest checked result.
-        review.current = async () => {
+        review.current = async (before) => {
           wait(true)
           try {
-            const next = await current()
+            const next = await current(before)
             if (ended || !active.current) return
             if (next.summary.revision !== facts.summary.revision) return reload()
             facts = next
@@ -565,7 +577,7 @@ function IssueDetails({
           check={data.continuation}
           zh={zh}
           busy={busy}
-          reload={() => void review.current?.()}
+          reload={(before) => void review.current?.(before)}
         />
       )}
       <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr_1fr]">
@@ -780,7 +792,7 @@ function Continuation({
   check: NonNullable<Facts['continuation']>
   zh: boolean
   busy: boolean
-  reload: () => void
+  reload: (before?: number) => void
 }) {
   const state = {
     unverified: [
@@ -836,7 +848,7 @@ function Continuation({
     <section aria-label={title} className="space-y-2 rounded-lg border p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium">{title}</h3>
-        <Button variant="outline" disabled={busy} onClick={reload}>
+        <Button variant="outline" disabled={busy} onClick={() => reload()}>
           {zh ? '重新核对原工作' : 'Check original work again'}
         </Button>
       </div>
@@ -849,6 +861,7 @@ function Continuation({
           ? '仅查证，续办仍由原工作核对资格、批准和预算。'
           : 'Read only. Permissions, approval and budget remain with the original work.'}
       </p>
+      {check.claims && <ClaimHistory claims={check.claims} busy={busy} zh={zh} load={reload} />}
     </section>
   )
 }
