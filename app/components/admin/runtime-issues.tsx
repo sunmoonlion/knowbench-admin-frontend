@@ -15,6 +15,7 @@ import {
   type Peer,
   type Page,
   type Facts,
+  type ExecutionSummary,
 } from '@/contracts/runtime-issues'
 import { ApiClientError, requestJson } from '@/lib/api/client'
 import { randomUUID } from '@/lib/browser/random-uuid'
@@ -575,6 +576,19 @@ function IssueDetails({
                   <FactList zh={zh} values={data.facts} />
                 </>
               )}
+              {data.execution && (
+                <section className="grid gap-2 rounded-lg border p-3">
+                  <h3 className="font-medium">
+                    {zh ? '报告人确认的执行摘要' : 'Execution summary confirmed by the reporter'}
+                  </h3>
+                  <Summary value={data.execution} zh={zh} />
+                  <p className="text-muted-foreground">
+                    {zh
+                      ? '仅反映提交报告时的记录，不能据此审批或恢复执行。'
+                      : 'Recorded when reported. This grants no approval or execution rights.'}
+                  </p>
+                </section>
+              )}
               {data.explanations.map((value, i) => (
                 <p key={i} className="wrap-anywhere">
                   {value}
@@ -669,6 +683,54 @@ const factNames: Record<string, [string, string]> = {
   status: ['原状态', 'Original status'],
   observed_at: ['核对时间', 'Observed'],
 }
+const summaryTerms = {
+  program: ['程序直调', 'Program'],
+  interactor: ['交互者', 'Interactor'],
+  planner: ['规划者', 'Planner'],
+  executor: ['执行者', 'Executor'],
+  reviewer: ['复核者', 'Reviewer'],
+  synthesizer: ['综合者', 'Synthesizer'],
+  coordinator: ['协调者', 'Coordinator'],
+  blind: ['盲审', 'Blind review'],
+  comparison: ['封存后对照', 'Comparison'],
+  review: ['复核', 'Review'],
+  revision: ['返修', 'Revision'],
+  matched: ['与预选相符', 'Matches plan'],
+  different: ['与预选不同', 'Differs from plan'],
+  conflict: ['回报不一致', 'Conflicting reports'],
+  unknown: ['待核', 'Unverified'],
+  not_required: ['无需模型', 'No model required'],
+  verified: ['已核实', 'Verified'],
+  reported: ['有记录', 'Recorded'],
+}
+function Summary({ value, zh }: { value: ExecutionSummary; zh: boolean }) {
+  const text = (key: keyof typeof summaryTerms) => summaryTerms[key][zh ? 0 : 1]
+  return (
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm wrap-anywhere">
+      <dt>{zh ? '职责' : 'Duty'}</dt>
+      <dd>
+        {text(value.duty)}
+        {value.role_version && ' v' + value.role_version}
+        {value.phase && ' · ' + text(value.phase)}
+      </dd>
+      {value.definition_version && (
+        <>
+          <dt>{zh ? '默认定义' : 'Default agent'}</dt>
+          <dd>v{value.definition_version}</dd>
+        </>
+      )}
+      <dt>{zh ? '模型回报' : 'Model report'}</dt>
+      <dd>{text(value.model)}</dd>
+      <dt>{zh ? '模型家族' : 'Model family'}</dt>
+      <dd>{text(value.family)}</dd>
+      <dt>{zh ? '实际操作' : 'Recorded actions'}</dt>
+      <dd>{text(value.operations)}</dd>
+      <dt>{zh ? '预算扣减' : 'Budget debit'}</dt>
+      <dd>{text(value.debit)}</dd>
+    </dl>
+  )
+}
+
 function FactList({ zh, values }: { zh: boolean; values: Record<string, string> }) {
   const display: Record<string, string> = {
     yes: '已核实',

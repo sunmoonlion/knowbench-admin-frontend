@@ -1,5 +1,33 @@
 import { z } from 'zod'
 
+const executionSummary = z.strictObject({
+  duty: z.enum([
+    'program',
+    'interactor',
+    'planner',
+    'executor',
+    'reviewer',
+    'synthesizer',
+    'coordinator',
+  ]),
+  phase: z.enum(['blind', 'comparison', 'review', 'revision']).nullable(),
+  definition_version: z
+    .string()
+    .max(24)
+    .regex(/^[0-9]+(?:[.][0-9]+)*$/)
+    .nullable(),
+  role_version: z
+    .string()
+    .max(24)
+    .regex(/^[0-9]+(?:[.][0-9]+)*$/)
+    .nullable(),
+  model: z.enum(['matched', 'different', 'conflict', 'unknown', 'not_required']),
+  family: z.enum(['verified', 'unknown', 'not_required']),
+  operations: z.enum(['reported', 'unknown']),
+  debit: z.enum(['reported', 'unknown']),
+})
+export type ExecutionSummary = z.infer<typeof executionSummary>
+
 const id = z.string().uuid()
 const timestamp = z.string().datetime({ offset: true })
 export const category = z.enum(['progress', 'decision', 'receipt'])
@@ -42,6 +70,7 @@ export const inspection = z
     source_session: id.nullable(),
     turn_request_id: id.nullable(),
     facts: fragment,
+    execution: executionSummary.nullish(),
     explanations: z.array(z.string()),
     pending: id.nullable(),
     feedback: z.array(feedback),
