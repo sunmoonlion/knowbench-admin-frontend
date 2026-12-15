@@ -58,6 +58,7 @@
     "collapseMenu": "Collapse navigation",
     "expandMenu": "Expand navigation",
     "closeTab": "Close {name}",
+    "runtimeIssues": "Runtime issues",
     "methodSkillCenter": "Method skill center"
   },
   "settings": {

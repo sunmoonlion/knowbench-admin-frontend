@@ -1,3 +1,5 @@
+import { RuntimeIssues } from '@/components/admin/runtime-issues'
+import { canPerform } from '@/lib/staff-access'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 import { LogoutButton } from '@/components/auth/logout-button'
@@ -35,6 +37,9 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           })}
         </p>
       </div>
+      {canPerform(session.user.roles, 'runtime_queue') ? (
+        <RuntimeIssues csrf={session.csrf_token} />
+      ) : null}
       <div className="mt-6">
         <LogoutButton
           csrfToken={session.csrf_token}

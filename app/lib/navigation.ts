@@ -4,7 +4,7 @@ import { Gauge, Cpu, Library, Settings, type LucideIcon } from 'lucide-react'
 export type AdminNavigationItem = {
   key: string
   path: string
-  labelKey: 'dashboard' | 'settings' | 'researchRuntime' | 'methodSkillCenter'
+  labelKey: 'dashboard' | 'settings' | 'runtimeIssues' | 'researchRuntime' | 'methodSkillCenter'
   icon: LucideIcon
   requiredRoles?: readonly string[]
   pinned?: boolean
@@ -17,6 +17,13 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     labelKey: 'dashboard',
     icon: Gauge,
     pinned: true,
+  },
+  {
+    key: 'runtime-issues',
+    path: '/runtime-issues',
+    labelKey: 'runtimeIssues',
+    icon: Gauge,
+    requiredRoles: rolesForPage('runtime-issues'),
   },
   {
     key: 'research-runtime',

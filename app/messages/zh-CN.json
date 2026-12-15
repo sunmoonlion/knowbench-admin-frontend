@@ -58,6 +58,7 @@
     "collapseMenu": "收起导航",
     "expandMenu": "展开导航",
     "closeTab": "关闭{name}",
+    "runtimeIssues": "运行问题",
     "methodSkillCenter": "方法技能管理中心"
   },
   "settings": {
