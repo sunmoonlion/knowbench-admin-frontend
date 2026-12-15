@@ -50,7 +50,6 @@
     "home": "首页",
     "dashboard": "治理控制台",
     "settings": "设置",
-    "researchRuntime": "研究运行时",
     "mainNavigation": "管理端导航",
     "breadcrumb": "面包屑",
     "openTabs": "已打开页面",
@@ -73,18 +72,6 @@
     "density_compact": "紧凑",
     "language": "语言",
     "fullscreen": "切换全屏"
-  },
-  "Navigation": {
-    "researchIngestions": "运行时治理",
-    "researchRuntime": "运行时治理"
-  },
-  "ResearchIngestions": {
-    "title": "运行时治理",
-    "description": "Research Admin Dataset/Ingestion 控制台（最小域壳）"
-  },
-  "ResearchRuntime": {
-    "title": "运行时治理",
-    "description": "用户在已登录的工作台通过以下接口创建会话、发起一轮任务和订阅事件。"
   },
   "functions": {
     "title": "已登记的服务函数",

@@ -5,8 +5,8 @@ SunmoonAI Knowbench 的 Next.js Admin 实例。它完整继承模板通用能力
 发布和验收单元，提供 App Router、public/authenticated 渲染边界、next-intl、
 Tailwind/shadcn UI、同源 `/api` 接入和 Node standalone 构建。
 
-本实例在通用能力之上承载 Knowbench 的研究运行时治理页面和契约。旧 React Router SPA
-仅作为历史迁移参考，不属于当前生产拓扑。
+运行岗从首页或 `/runtime-issues` 查看本人可办与可领取的问题。接入审核岗从
+`/method-skill-center` 查询登记信息。切换岗位后按新岗位重新核对可见范围。
 
 ## 本地开发
 

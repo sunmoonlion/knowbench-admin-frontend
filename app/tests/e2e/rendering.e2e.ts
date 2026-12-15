@@ -125,15 +125,12 @@ test('server authorization denies a directly entered route that the role cannot 
       sameSite: 'Lax',
     },
   ])
-  await page.goto('/en/research/runtime')
+  await page.goto('/en/runtime-issues')
   await expect(page).toHaveURL(/\/en\/forbidden$/)
   await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible()
 })
 
-test('unassigned account cannot render business content', async ({
-  context,
-  page,
-}) => {
+test('unassigned account cannot render business content', async ({ context, page }) => {
   await context.addCookies([
     {
       name: 'sunmoonai_knowbench_admin_sid',
@@ -144,9 +141,17 @@ test('unassigned account cannot render business content', async ({
       sameSite: 'Lax',
     },
   ])
-  await page.goto('/en/research/runtime')
+  await page.goto('/en/runtime-issues')
   await expect(page.getByText('No assignments.', { exact: false })).toBeVisible()
   await expect(page.locator('.admin-sidebar')).toHaveCount(0)
+})
+
+test('retired runtime bookmarks cannot open the session API example', async ({ page }) => {
+  for (const locale of ['en', 'zh-CN']) {
+    const response = await page.goto(`/${locale}/research/runtime`)
+    expect(response?.status()).toBe(404)
+    await expect(page.locator('body')).not.toContainText('/api/workbench/sessions')
+  }
 })
 
 test('responsive shell uses one mobile navigation drawer', async ({ context, page }) => {

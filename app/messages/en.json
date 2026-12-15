@@ -50,7 +50,6 @@
     "home": "Home",
     "dashboard": "Governance console",
     "settings": "Settings",
-    "researchRuntime": "Research runtime",
     "mainNavigation": "Administration navigation",
     "breadcrumb": "Breadcrumb",
     "openTabs": "Open pages",
@@ -73,18 +72,6 @@
     "density_compact": "Compact",
     "language": "Language",
     "fullscreen": "Toggle fullscreen"
-  },
-  "Navigation": {
-    "researchIngestions": "Research ingestions",
-    "researchRuntime": "Research runtime"
-  },
-  "ResearchIngestions": {
-    "title": "Research ingestions",
-    "description": "Research Admin Dataset/Ingestion control surface (minimal shell)"
-  },
-  "ResearchRuntime": {
-    "title": "Research runtime",
-    "description": "The user’s signed-in workbench creates sessions, starts turns, and streams events through these endpoints."
   },
   "functions": {
     "title": "Registered service functions",
