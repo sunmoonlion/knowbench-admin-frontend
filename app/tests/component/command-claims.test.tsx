@@ -32,3 +32,15 @@ it('rejects sensitive and misordered history', () => {
     expect(commandClaims.safeParse({ ...page, ...extra }).success).toBe(false)
   }
 })
+
+it('keeps the original unknown outcome distinct from the later verified reply', () => {
+  const claims = commandClaims.parse({
+    ...page,
+    acknowledgement: 'received',
+    items: [{ ...item, recovered_at: '2026-12-16T00:13:00Z' }],
+  })
+  render(<ClaimHistory zh busy={false} claims={claims} load={vi.fn()} />)
+  expect(screen.getByText(/#6 · 派发结束时结果待核/)).toBeVisible()
+  expect(screen.getByText(/从原会话核回回复/)).toBeVisible()
+  expect(screen.getByText(/已核到回合受理/)).toBeVisible()
+})

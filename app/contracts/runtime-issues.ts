@@ -75,6 +75,7 @@ export const commandClaims = z
           claimed_at: timestamp,
           dispatch_started_at: timestamp.nullable(),
           closed_at: timestamp.nullable(),
+          recovered_at: timestamp.nullish(),
           changed_generation: z.boolean().nullable(),
           state: z.enum(['claimed', 'dispatching', 'requeued', 'confirmed', 'cancelled', 'check']),
         }),

@@ -54,7 +54,12 @@ export function ClaimHistory({
         {claims.items.map((item) => (
           <li key={item.ordinal} className="min-w-0 space-y-1 py-2 wrap-anywhere">
             <p className="font-medium">
-              #{item.ordinal} · {states[item.state][index]}
+              #{item.ordinal} ·{' '}
+              {item.recovered_at && item.state === 'check'
+                ? zh
+                  ? '派发结束时结果待核'
+                  : 'Unverified at claim closure'
+                : states[item.state][index]}
             </p>
             {item.changed_generation !== null && (
               <p>
@@ -82,6 +87,12 @@ export function ClaimHistory({
                 <span>
                   {zh ? '本次领取结束 ' : 'Claim closed '}
                   {when(item.closed_at)}
+                </span>
+              )}
+              {item.recovered_at && item.state === 'check' && (
+                <span>
+                  {zh ? '从原会话核回回复 ' : 'Reply verified from the original thread '}
+                  {when(item.recovered_at)}
                 </span>
               )}
             </div>
