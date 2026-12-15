@@ -1,10 +1,10 @@
 import { rolesForPage } from './staff-access'
-import { Gauge, Library, Settings, type LucideIcon } from 'lucide-react'
+import { Activity, Gauge, Library, Settings, type LucideIcon } from 'lucide-react'
 
 export type AdminNavigationItem = {
   key: string
   path: string
-  labelKey: 'dashboard' | 'settings' | 'runtimeIssues' | 'methodSkillCenter'
+  labelKey: 'dashboard' | 'settings' | 'runtimeIssues' | 'platformAgent' | 'methodSkillCenter'
   icon: LucideIcon
   requiredRoles?: readonly string[]
   pinned?: boolean
@@ -24,6 +24,13 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     labelKey: 'runtimeIssues',
     icon: Gauge,
     requiredRoles: rolesForPage('runtime-issues'),
+  },
+  {
+    key: 'platform-agent',
+    path: '/platform-agent',
+    labelKey: 'platformAgent',
+    icon: Activity,
+    requiredRoles: rolesForPage('platform-agent'),
   },
   {
     key: 'method-skill-center',

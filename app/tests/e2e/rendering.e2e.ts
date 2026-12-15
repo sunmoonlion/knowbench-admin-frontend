@@ -128,6 +128,9 @@ test('server authorization denies a directly entered route that the role cannot 
   await page.goto('/en/runtime-issues')
   await expect(page).toHaveURL(/\/en\/forbidden$/)
   await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible()
+  await page.goto('/en/platform-agent')
+  await expect(page).toHaveURL(/\/en\/forbidden$/)
+  await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible()
 })
 
 test('unassigned account cannot render business content', async ({ context, page }) => {

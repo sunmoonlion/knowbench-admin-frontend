@@ -15,8 +15,17 @@ describe('admin navigation', () => {
     expect(filterNavigationByRoles(['knowbench.runtime']).map((item) => item.path)).toEqual([
       '/dashboard',
       '/runtime-issues',
+      '/platform-agent',
       '/settings',
     ])
+    expect(findNavigationItem('/zh-CN/platform-agent')?.key).toBe('platform-agent')
+    for (const roles of [
+      ['knowbench.integration'],
+      ['knowbench.operations'],
+      ['knowbench.runtime', 'knowbench.integration'],
+    ]) {
+      expect(filterNavigationByRoles(roles).some((x) => x.key === 'platform-agent')).toBe(false)
+    }
     expect(findNavigationItem('/en/settings')?.key).toBe('settings')
     expect(findNavigationItem('/zh-CN/workbench/missing-data')).toBeUndefined()
   })

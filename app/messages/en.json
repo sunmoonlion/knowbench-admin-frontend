@@ -57,6 +57,7 @@
     "collapseMenu": "Collapse navigation",
     "expandMenu": "Expand navigation",
     "closeTab": "Close {name}",
+    "platformAgent": "Platform Agent",
     "runtimeIssues": "Runtime issues",
     "methodSkillCenter": "Method skill center"
   },
