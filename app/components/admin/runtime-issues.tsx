@@ -8,6 +8,7 @@ import {
   category,
   changed,
   inspection,
+  revisionSignal,
   peers,
   queue,
   type Item,
@@ -24,6 +25,12 @@ const titles = {
   progress: ['进度没有更新', 'Progress stalled'],
   decision: ['待办或审批有疑问', 'Pending decision'],
   receipt: ['操作结果不明确', 'Unclear outcome'],
+  ask: ['请原端补证', 'Request evidence'],
+  answer: ['已答复', 'Reply received'],
+  withdraw: ['撤回补证', 'Withdraw request'],
+  finding: ['记录核对结果', 'Record findings'],
+  close: ['办结问题', 'Close issue'],
+  status: ['原状态和时间', 'Original status and time'],
   report: ['已受理', 'Received'],
   claim: ['已领取', 'Claimed'],
   handover: ['已改派', 'Reassigned'],
@@ -324,6 +331,16 @@ function IssueDetails({
   const [history, select] = useState(0)
   const endpoint = api + '/' + id
   const active = useRef(true)
+  const assignment = useRef<string | null>(null)
+  const [version, refresh] = useState(0)
+  function reload() {
+    if (!active.current) return
+    active.current = false
+    show(null)
+    select(0)
+    setChoices(null)
+    refresh((v) => v + 1)
+  }
   const close = useRef(back)
   useEffect(() => {
     close.current = back
@@ -347,9 +364,21 @@ function IssueDetails({
         const facts = inspection.parse(await requestJson(endpoint, { signal: controller.signal }))
         if (ended) return
         if (facts.summary.issue_id !== id || facts.summary.queue !== 'mine') throw Error()
-        stream = new EventSource(endpoint + '/stream?assignment=' + facts.assignment_id)
-        stream.addEventListener('current', () => {
-          if (!ended) show(facts)
+        if (assignment.current && assignment.current !== facts.assignment_id) throw Error()
+        assignment.current = facts.assignment_id
+        const source = new EventSource(endpoint + '/stream?assignment=' + facts.assignment_id)
+        stream = source
+        source.addEventListener('current', (event) => {
+          if (ended || !active.current) return
+          try {
+            const { revision } = revisionSignal.parse(JSON.parse(event.data))
+            if (revision !== facts.summary.revision) {
+              source.close()
+              reload()
+            } else show(facts)
+          } catch {
+            stop(failure(null, zh))
+          }
         })
         stream.addEventListener('unavailable', () =>
           stop(zh ? '该分派已失效，请重新查看待办。' : 'Assignment ended. Check your queue.'),
@@ -374,7 +403,7 @@ function IssueDetails({
       controller.abort()
       window.removeEventListener('pagehide', hide)
     }
-  }, [endpoint, id, zh])
+  }, [endpoint, id, zh, version])
   async function choose() {
     if (!data) return
     wait(true)
@@ -423,6 +452,41 @@ function IssueDetails({
       wait(false)
     }
   }
+  async function decide(form: FormData) {
+    if (!active.current || !data || busy || data.closed) return
+    wait(true)
+    fail('')
+    try {
+      const action = form.get('action')
+      const operation_id = randomUUID()
+      const result = changed.parse(
+        await requestJson(endpoint + '/dispositions', {
+          method: 'POST',
+          csrfToken: csrf,
+          body: {
+            operation_id,
+            assignment_id: data.assignment_id,
+            revision: data.summary.revision,
+            basis_revision: Number(form.get('basis_revision')),
+            action,
+            message: form.get('message'),
+            next_step: form.get('next_step'),
+            piece: action === 'ask' ? form.get('piece') || null : null,
+            evidence_id: action === 'withdraw' ? data.pending : null,
+          },
+        }),
+      )
+      if (result.operation_id !== operation_id || result.revision !== data.summary.revision + 1)
+        throw Error()
+      if (action === 'close')
+        back(zh ? '问题已办结，原业务保持不变。' : 'Issue closed. Original work unchanged.')
+      else reload()
+    } catch (e) {
+      if (active.current) back(failure(e, zh))
+    } finally {
+      wait(false)
+    }
+  }
   if (!data)
     return (
       <div className="flex flex-wrap items-center gap-2" role="status">
@@ -432,7 +496,7 @@ function IssueDetails({
         </Button>
       </div>
     )
-  const selected = data.history[history]
+  const selected = data.history[history] ?? data.history[0]
   const statusName =
     (
       {
@@ -452,7 +516,8 @@ function IssueDetails({
       <header className="space-y-2 border-b pb-3">
         <h2 className="font-semibold">{copy(zh, data.summary.category)}</h2>
         <p className="text-sm break-all">
-          {zh ? '原委托' : 'Task'} · {data.task_id}
+          {data.task_id ? (zh ? '原委托' : 'Task') : zh ? '原提交' : 'Submission'} ·{' '}
+          {data.task_id ?? data.turn_request_id}
         </p>
         <p className="text-muted-foreground text-sm break-all">
           {zh ? '问题号' : 'Issue'} · {id}
@@ -486,17 +551,35 @@ function IssueDetails({
               <p>
                 {zh ? '报告时的状态' : 'Reported status'} · {statusName}
               </p>
-              <p>
-                {zh ? '任务修订' : 'Revision'} {data.task_revision} ·{' '}
-                {data.step_index > 0
-                  ? (zh ? '步骤 ' : 'Step ') + data.step_index
-                  : zh
-                    ? '未确认具体步骤'
-                    : 'Step not identified'}
-              </p>
-              <p className="break-all">
-                {zh ? '尝试' : 'Attempt'} · {data.attempt_id ?? (zh ? '尚未核实' : 'Unconfirmed')}
-              </p>
+              {data.task_id ? (
+                <>
+                  <p>
+                    {zh ? '任务修订' : 'Revision'} {data.task_revision} ·{' '}
+                    {(data.step_index ?? 0) > 0
+                      ? (zh ? '步骤 ' : 'Step ') + data.step_index
+                      : zh
+                        ? '未确认具体步骤'
+                        : 'Step not identified'}
+                  </p>
+                  <p className="break-all">
+                    {zh ? '尝试' : 'Attempt'} ·{' '}
+                    {data.attempt_id ?? (zh ? '尚未核实' : 'Unconfirmed')}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="break-all">
+                    {zh ? '原会话' : 'Session'} ·{' '}
+                    {data.source_session ?? (zh ? '未核实受理' : 'Acceptance unconfirmed')}
+                  </p>
+                  <FactList zh={zh} values={data.facts} />
+                </>
+              )}
+              {data.explanations.map((value, i) => (
+                <p key={i} className="wrap-anywhere">
+                  {value}
+                </p>
+              ))}
               <p className="text-muted-foreground">
                 {zh
                   ? '当前原因待核。报告不改变审批，仍由本人在原委托办理。'
@@ -506,8 +589,8 @@ function IssueDetails({
           ) : (
             <p>
               {zh
-                ? '此记录只变更经办责任，原委托的办理状态不变。'
-                : 'This records responsibility only. Task state is unchanged.'}
+                ? '此记录仅用于问题办理，原业务状态不变。'
+                : 'The issue record does not change the original work.'}
             </p>
           )}
         </div>
@@ -523,7 +606,7 @@ function IssueDetails({
           <p className="text-muted-foreground">
             {new Date(data.observed_at).toLocaleString(zh ? 'zh-CN' : 'en')}
           </p>
-          <Button variant="outline" disabled={busy} onClick={choose}>
+          <Button variant="outline" disabled={busy || data.closed} onClick={choose}>
             {choices ? (zh ? '刷新接手人' : 'Refresh handlers') : zh ? '改派' : 'Reassign'}
           </Button>
           {error ? <p role="alert">{error}</p> : null}
@@ -569,6 +652,188 @@ function IssueDetails({
           ) : null}
         </div>
       </div>
+      <FeedbackPanel key={data.summary.revision} data={data} zh={zh} busy={busy} submit={decide} />
     </section>
+  )
+}
+
+const factNames: Record<string, [string, string]> = {
+  command_id: ['派发请求', 'Dispatch request'],
+  cursor: ['原序号', 'Cursor'],
+  dispatch: ['派发阶段', 'Dispatch'],
+  acknowledged: ['执行端确认', 'Acknowledgement'],
+  message: ['首条消息', 'First message'],
+  usage: ['用量', 'Usage'],
+  task_revision: ['任务修订', 'Task revision'],
+  step: ['步骤', 'Step'],
+  status: ['原状态', 'Original status'],
+  observed_at: ['核对时间', 'Observed'],
+}
+function FactList({ zh, values }: { zh: boolean; values: Record<string, string> }) {
+  const display: Record<string, string> = {
+    yes: '已核实',
+    reported: '已回报',
+    unknown: '待核',
+    ready: '尚未发出',
+    sent: '已发出',
+    confirmed: '已确认',
+    check: '待核',
+    cancelled: '已取消',
+    queued: '排队中',
+    unconfirmed: '受理待核',
+  }
+  return (
+    <dl className="grid gap-1 text-sm">
+      {Object.entries(values).map(([key, value]) =>
+        factNames[key] ? (
+          <div key={key} className="flex flex-wrap gap-2">
+            <dt className="text-muted-foreground">{factNames[key][zh ? 0 : 1]}</dt>
+            <dd className="break-all">{zh ? (display[value] ?? value) : value}</dd>
+          </div>
+        ) : null,
+      )}
+    </dl>
+  )
+}
+function FeedbackPanel({
+  data,
+  zh,
+  busy,
+  submit,
+}: {
+  data: Facts
+  zh: boolean
+  busy: boolean
+  submit: (form: FormData) => Promise<void>
+}) {
+  const [action, set] = useState('finding')
+  const first = data.history.find((e) => e.action === 'report')
+  const allowed = new Set(
+    data.feedback.filter((e) => e.action === 'answer' && !e.restricted).map((e) => e.revision),
+  )
+  const basis = data.history.filter((e) => e.action === 'report' || allowed.has(e.revision))
+  const receipt = Boolean(data.task_id || data.facts.dispatch)
+  return (
+    <div className="grid min-w-0 gap-4 border-t pt-4 text-sm md:grid-cols-2">
+      <section
+        className="min-w-0 space-y-3"
+        aria-label={zh ? '补证及回告' : 'Evidence and updates'}
+      >
+        <h3 className="font-medium">{zh ? '补证及回告' : 'Evidence and updates'}</h3>
+        {!data.feedback.length ? <p>{zh ? '尚无回告' : 'No updates yet'}</p> : null}
+        {data.feedback.map((e) => (
+          <article key={e.revision} className="space-y-1 border-l pl-3 wrap-anywhere">
+            <h4>
+              #{e.revision} · {copy(zh, e.action)} ·{' '}
+              {new Date(e.at).toLocaleString(zh ? 'zh-CN' : 'en')}
+            </h4>
+            {e.restricted ? (
+              <p>
+                {zh
+                  ? '原答复超出本次分派范围，需重新核对。'
+                  : 'Previous evidence is outside this assignment.'}
+              </p>
+            ) : (
+              <>
+                <p>{e.message}</p>
+                {e.next_step ? (
+                  <p>
+                    {zh ? '下一步' : 'Next'} · {e.next_step}
+                  </p>
+                ) : null}
+                {e.unavailable ? <p>{zh ? '报告人未能提供依据' : 'Evidence unavailable'}</p> : null}
+                {e.piece && (
+                  <p>
+                    {e.piece === 'receipt'
+                      ? zh
+                        ? '回执片段'
+                        : 'Receipt excerpt'
+                      : copy(zh, 'status')}
+                  </p>
+                )}
+                {e.fragment && <FactList values={e.fragment} zh={zh} />}
+              </>
+            )}
+          </article>
+        ))}
+      </section>
+      {data.closed ? (
+        <p>{zh ? '已办结' : 'Closed'}</p>
+      ) : (
+        <form
+          className="grid min-w-0 content-start gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void submit(new FormData(e.currentTarget))
+          }}
+        >
+          <label className="grid gap-1">
+            {zh ? '办理动作' : 'Action'}
+            <select
+              name="action"
+              className={input}
+              value={action}
+              onChange={(e) => set(e.target.value)}
+            >
+              {(['finding', 'ask', 'withdraw', 'close'] as const).map((k) => (
+                <option
+                  key={k}
+                  value={k}
+                  disabled={
+                    k === 'withdraw'
+                      ? !data.pending
+                      : (k === 'ask' || k === 'close') && !!data.pending
+                  }
+                >
+                  {copy(zh, k)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1">
+            {zh ? '核对依据' : 'Based on'}
+            <select name="basis_revision" required className={input} defaultValue={first?.revision}>
+              {basis.map((e) => (
+                <option key={e.revision} value={e.revision}>
+                  #{e.revision} · {copy(zh, e.action)}
+                </option>
+              ))}
+            </select>
+          </label>
+          {action === 'ask' && (
+            <label className="grid gap-1">
+              {zh ? '只供本次经办查看' : 'For this assignment only'}
+              <select name="piece" className={input}>
+                <option value="">{zh ? '仅请说明' : 'Explanation only'}</option>
+                <option value="status">{copy(zh, 'status')}</option>
+                {receipt && <option value="receipt">{zh ? '回执片段' : 'Receipt excerpt'}</option>}
+              </select>
+            </label>
+          )}
+          <p className="text-muted-foreground">
+            {zh
+              ? '以下内容会回告报告人。请勿填写文件、账号或内部信息。'
+              : 'These details reach the reporter. Omit files, accounts and internal information.'}
+          </p>
+          <label className="grid gap-1">
+            {action === 'ask'
+              ? zh
+                ? '缺失事实及补证用途'
+                : 'Missing facts and purpose'
+              : zh
+                ? '核对说明'
+                : 'Explanation'}
+            <input name="message" className={input} maxLength={360} required pattern=".*[^ ].*" />
+          </label>
+          <label className="grid gap-1">
+            {zh ? '下一步及待办事项' : 'Next steps and remaining work'}
+            <input name="next_step" maxLength={360} required className={input} pattern=".*[^ ].*" />
+          </label>
+          <Button disabled={busy || !basis.length} type="submit">
+            {zh ? '确认并回告' : 'Confirm and notify'}
+          </Button>
+        </form>
+      )}
+    </div>
   )
 }

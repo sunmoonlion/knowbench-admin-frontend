@@ -19,22 +19,60 @@ export const queue = z
     cursor: z.object({ issue_id: id, due_at: timestamp.nullable() }).strict().nullable(),
   })
   .strict()
+export const revisionSignal = z.object({ revision: z.number().int().positive() }).strict()
+const fragment = z.record(z.string(), z.string())
+const feedback = z
+  .object({
+    revision: z.number().int().positive(),
+    action: z.enum(['ask', 'answer', 'withdraw', 'finding', 'close']),
+    at: timestamp,
+    evidence_id: id.nullable(),
+    message: z.string().nullable(),
+    next_step: z.string().nullable(),
+    piece: z.enum(['status', 'receipt']).nullable(),
+    fragment: fragment.nullable(),
+    unavailable: z.boolean(),
+    restricted: z.boolean(),
+  })
+  .strict()
 export const inspection = z
   .object({
     summary: row,
-    task_id: id,
+    task_id: id.nullable(),
+    source_session: id.nullable(),
+    turn_request_id: id.nullable(),
+    facts: fragment,
+    explanations: z.array(z.string()),
+    pending: id.nullable(),
+    feedback: z.array(feedback),
+    closed: z.boolean(),
     assignment_id: id,
     valid_until: timestamp,
-    history: z.array(
-      z
-        .object({
-          action: z.enum(['report', 'claim', 'handover', 'expired', 'revoked', 'conflict']),
-          at: timestamp,
-        })
-        .strict(),
-    ),
-    task_revision: z.number().int(),
-    step_index: z.number().int(),
+    history: z
+      .array(
+        z
+          .object({
+            action: z.enum([
+              'report',
+              'claim',
+              'handover',
+              'expired',
+              'revoked',
+              'conflict',
+              'ask',
+              'answer',
+              'withdraw',
+              'finding',
+              'close',
+            ]),
+            revision: z.number().int().positive(),
+            at: timestamp,
+          })
+          .strict(),
+      )
+      .min(1),
+    task_revision: z.number().int().nullable(),
+    step_index: z.number().int().nullable(),
     attempt_id: id.nullable(),
     observed_state: z.string(),
     observed_at: timestamp,
