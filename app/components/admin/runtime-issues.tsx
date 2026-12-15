@@ -333,10 +333,12 @@ function IssueDetails({
   const endpoint = api + '/' + id
   const active = useRef(true)
   const assignment = useRef<string | null>(null)
+  const review = useRef<(() => Promise<void>) | null>(null)
   const [version, refresh] = useState(0)
   function reload() {
     if (!active.current) return
     active.current = false
+    wait(false)
     show(null)
     select(0)
     setChoices(null)
@@ -360,13 +362,33 @@ function IssueDetails({
       setChoices(null)
       close.current(message)
     }
+    async function current() {
+      const facts = inspection.parse(await requestJson(endpoint, { signal: controller.signal }))
+      if (facts.summary.issue_id !== id || facts.summary.queue !== 'mine') throw Error()
+      if (assignment.current && assignment.current !== facts.assignment_id) throw Error()
+      return facts
+    }
     async function read() {
       try {
-        const facts = inspection.parse(await requestJson(endpoint, { signal: controller.signal }))
+        let facts = await current()
         if (ended) return
-        if (facts.summary.issue_id !== id || facts.summary.queue !== 'mine') throw Error()
-        if (assignment.current && assignment.current !== facts.assignment_id) throw Error()
         assignment.current = facts.assignment_id
+        // A read of the same assignment keeps the operator's unsent form
+        // mounted. The stream must also retain the latest checked result.
+        review.current = async () => {
+          wait(true)
+          try {
+            const next = await current()
+            if (ended || !active.current) return
+            if (next.summary.revision !== facts.summary.revision) return reload()
+            facts = next
+            show(facts)
+          } catch (e) {
+            stop(failure(e, zh))
+          } finally {
+            if (!ended) wait(false)
+          }
+        }
         const source = new EventSource(endpoint + '/stream?assignment=' + facts.assignment_id)
         stream = source
         source.addEventListener('current', (event) => {
@@ -401,6 +423,7 @@ function IssueDetails({
       ended = true
       active.current = false
       stream?.close()
+      review.current = null
       controller.abort()
       window.removeEventListener('pagehide', hide)
     }
@@ -507,6 +530,15 @@ function IssueDetails({
         SUCCEEDED: ['已完成', 'Completed'],
         FAILED: ['失败', 'Failed'],
         CANCELLED: ['已取消', 'Cancelled'],
+        REJECTED: ['未通过', 'Rejected'],
+        accepted: ['已受理', 'Accepted'],
+        started: ['已启动', 'Started'],
+        finished: ['原回合已结束', 'Turn ended'],
+        cancelled: ['启动前已取消', 'Cancelled before start'],
+        unconfirmed: ['受理待核', 'Acceptance unconfirmed'],
+        project_hold: ['原项目正在使用', 'Project in use'],
+        version_hold: ['等待兼容版本', 'Waiting for a compatible version'],
+        verification_required: ['执行结果待核', 'Result unverified'],
       } as Record<string, string[]>
     )[data.observed_state]?.[zh ? 0 : 1] ?? data.observed_state
   return (
@@ -528,6 +560,14 @@ function IssueDetails({
           {new Date(data.valid_until).toLocaleString(zh ? 'zh-CN' : 'en')}
         </p>
       </header>
+      {data.continuation && (
+        <Continuation
+          check={data.continuation}
+          zh={zh}
+          busy={busy}
+          reload={() => void review.current?.()}
+        />
+      )}
       <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr_1fr]">
         <div className="min-w-0 space-y-2">
           <h3 className="text-sm font-medium">{zh ? '办理记录' : 'History'}</h3>
@@ -728,6 +768,88 @@ function Summary({ value, zh }: { value: ExecutionSummary; zh: boolean }) {
       <dt>{zh ? '预算扣减' : 'Budget debit'}</dt>
       <dd>{text(value.debit)}</dd>
     </dl>
+  )
+}
+
+function Continuation({
+  check,
+  zh,
+  busy,
+  reload,
+}: {
+  check: NonNullable<Facts['continuation']>
+  zh: boolean
+  busy: boolean
+  reload: () => void
+}) {
+  const state = {
+    unverified: [
+      '无法唯一核对原提交或步骤，请查原回执。',
+      'Verify the original submission or step against its receipt.',
+    ],
+    returned: ['原回合已结束，请查原结果。', 'The turn ended. Check the original result.'],
+    started: ['原回合已接收，请查原处进度。', 'The turn was accepted. Check its progress.'],
+    cancelled: ['已在启动前取消。', 'Cancelled before start.'],
+    stopping: ['已请求停止，请等原回执。', 'Stop requested. Await the receipt.'],
+    check: ['执行结果待核，请勿重派。', 'Result unverified. Do not dispatch again.'],
+    queued: ['原命令等待领取。', 'Waiting for the original command to be claimed.'],
+    claimed: ['原命令已领取，尚未确认执行。', 'Command claimed. Execution is unconfirmed.'],
+    project_hold: [
+      '原项目由另一委托占用，等待交回，不能代停。',
+      'Another task holds the project. Wait for handback.',
+    ],
+    version_hold: [
+      '等待平台恢复兼容的 Agent 和职责版本，原工作已保留。',
+      'Original work retained. A compatible Agent and role version is required.',
+    ],
+    task_closed: ['原委托已结束，请核对原结果。', 'The task ended. Check the original result.'],
+    changed: [
+      '原步骤、尝试或修订已变化，请回原工作核对。',
+      'The step, attempt or revision changed. Check the original work.',
+    ],
+    awaiting: [
+      '原委托有待办，请由有权人在原处处理。',
+      'An authorized person must respond in the original task.',
+    ],
+    attempt: [
+      '本次尝试尚未结束，请先查原调用回执。',
+      'This attempt is open. Check the original call receipt first.',
+    ],
+    paused: [
+      '委托仍暂停，需由执行服务复核。',
+      'The task remains paused for the execution service to check.',
+    ],
+    pending: ['原委托未结束。', 'The original task remains open.'],
+  }[check.state]
+  const version = {
+    original: ['当前登记为原版。', 'Original version registered.'],
+    retained: ['可沿用保留的原版。', 'Original version retained.'],
+    compatible: [
+      '新版本声明兼容，仍须核对原约定。',
+      'Compatibility declared. Verify the original terms.',
+    ],
+    unavailable: ['版本暂不可用。', 'Version unavailable.'],
+    unknown: ['', ''],
+  }[check.definition]
+  const title = zh ? '原工作复查' : 'Original work check'
+  return (
+    <section aria-label={title} className="space-y-2 rounded-lg border p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-medium">{title}</h3>
+        <Button variant="outline" disabled={busy} onClick={reload}>
+          {zh ? '重新核对原工作' : 'Check original work again'}
+        </Button>
+      </div>
+      <p>
+        {state[zh ? 0 : 1]} {version[zh ? 0 : 1]}
+      </p>
+      <p className="text-muted-foreground">
+        {new Date(check.checked_at).toLocaleString(zh ? 'zh-CN' : 'en')} ·{' '}
+        {zh
+          ? '仅查证，续办仍由原工作核对资格、批准和预算。'
+          : 'Read only. Permissions, approval and budget remain with the original work.'}
+      </p>
+    </section>
   )
 }
 
