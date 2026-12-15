@@ -10,6 +10,6 @@ export default async function PlatformAgentPage({
   params: Promise<{ locale: string }>
 }) {
   const { locale } = await params
-  await requireAnyRole(locale, rolesForPage('platform-agent'))
-  return <PlatformAgent />
+  const session = await requireAnyRole(locale, rolesForPage('platform-agent'))
+  return <PlatformAgent csrf={session.csrf_token} />
 }

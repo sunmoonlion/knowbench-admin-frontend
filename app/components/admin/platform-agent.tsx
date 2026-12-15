@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import type { z } from 'zod'
+import { SpecialAgents } from './special-agents'
 import { Button } from '@/components/ui/button'
 import { cleanupActivity, platformActivity } from '@/contracts/platform-agent'
 import { ApiClientError, requestJson } from '@/lib/api/client'
@@ -87,7 +88,7 @@ function Figures({ items }: { items: [string, ReactNode][] }) {
   )
 }
 
-export function PlatformAgent() {
+export function PlatformAgent({ csrf }: { csrf: string }) {
   const t = useTranslations('nav')
   const locale = useLocale()
   const zh = locale.startsWith('zh')
@@ -250,6 +251,7 @@ export function PlatformAgent() {
           {t('runtimeIssues')}
         </Link>
       </section>
+      <SpecialAgents csrf={csrf} denied={denied} />
     </div>
   )
 }

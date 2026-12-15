@@ -10,6 +10,7 @@ vi.mock('@/i18n/navigation', () => ({
 
 afterEach(() => vi.unstubAllGlobals())
 
+const scopes = { assignments: [], items: [], next: null }
 const registered = {
   definition: 'knowbench.default',
   version: '1',
@@ -39,7 +40,7 @@ const cleanup = {
 function show() {
   render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-      <PlatformAgent />
+      <PlatformAgent csrf="test" />
     </NextIntlClientProvider>,
   )
 }
@@ -51,6 +52,7 @@ const refresh = (name: RegExp) =>
 it('keeps an absent poll distinct from no connected sandboxes and refreshes one group only', async () => {
   let reads = 0
   const fetcher = vi.fn(async (path: string) => {
+    if (path.endsWith('/special-agents')) return Response.json(scopes)
     if (path.endsWith('/cleanup')) return Response.json(cleanup)
     if (++reads === 1) return Response.json(registered)
     if (reads === 2) return Response.json({}, { status: 503 })
@@ -76,14 +78,21 @@ it('keeps an absent poll distinct from no connected sandboxes and refreshes one 
   expect(screen.queryByText(/No recent successful poll/)).toBeNull()
   expect(screen.queryByText('No verified report')).toBeNull()
   expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/cleanup'))).toHaveLength(1)
-  expect(fetcher).toHaveBeenCalledTimes(4)
+  expect(fetcher.mock.calls.filter(([url]) => url.endsWith('/special-agents'))).toHaveLength(1)
+  expect(fetcher).toHaveBeenCalledTimes(5)
 })
 
 it('hides both readings after loss of the runtime role', async () => {
   let authorized = true
   vi.stubGlobal('fetch', async (path: string) =>
     authorized
-      ? Response.json(path.endsWith('/cleanup') ? cleanup : registered)
+      ? Response.json(
+          path.endsWith('/special-agents')
+            ? scopes
+            : path.endsWith('/cleanup')
+              ? cleanup
+              : registered,
+        )
       : Response.json({}, { status: 403 }),
   )
   show()
@@ -100,11 +109,13 @@ it('rejects private extra fields and incompatible measurements', async () => {
   let additional = true
   vi.stubGlobal('fetch', async (path: string) =>
     Response.json(
-      path.endsWith('/cleanup')
-        ? cleanup
-        : additional
-          ? { ...registered, session: 'private' }
-          : { ...registered, polling: 1 },
+      path.endsWith('/special-agents')
+        ? scopes
+        : path.endsWith('/cleanup')
+          ? cleanup
+          : additional
+            ? { ...registered, session: 'private' }
+            : { ...registered, polling: 1 },
     ),
   )
   show()
