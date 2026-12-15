@@ -1,6 +1,27 @@
 import { z } from 'zod'
 
 const executionSummary = z.strictObject({
+  selected: z
+    .strictObject({
+      number: z.number().int().positive(),
+      opened_at: z.string().datetime({ offset: true }),
+      member: z.enum(['original', 'separate']).nullable(),
+      isolation: z.enum(['verified', 'unverified']).nullable(),
+      comparison: z.enum(['different', 'same', 'unverified', 'model_changed']).nullable(),
+      operation: z
+        .enum([
+          'awaiting_approval',
+          'dispatching',
+          'succeeded',
+          'failed',
+          'declined',
+          'cancelled',
+          'expired',
+          'unknown',
+        ])
+        .nullable(),
+    })
+    .nullish(),
   duty: z.enum([
     'program',
     'interactor',
