@@ -35,10 +35,6 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           })}
         </p>
       </div>
-      <section className="bg-card mt-8 rounded-xl border p-5 shadow-sm">
-        <h2 className="font-medium">{tNav('governance')}</h2>
-        <p className="text-muted-foreground mt-2 text-sm">{tNav('governanceDescription')}</p>
-      </section>
       <div className="mt-6">
         <LogoutButton
           csrfToken={session.csrf_token}

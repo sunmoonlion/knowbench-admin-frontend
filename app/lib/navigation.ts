@@ -1,24 +1,10 @@
 import { rolesForPage } from './staff-access'
-import {
-  ChartNoAxesCombined,
-  Gauge,
-  Cpu,
-  Library,
-  Settings,
-  TableProperties,
-  type LucideIcon,
-} from 'lucide-react'
+import { Gauge, Cpu, Library, Settings, type LucideIcon } from 'lucide-react'
 
 export type AdminNavigationItem = {
   key: string
   path: string
-  labelKey:
-    | 'dashboard'
-    | 'reference'
-    | 'richReference'
-    | 'settings'
-    | 'researchRuntime'
-    | 'methodSkillCenter'
+  labelKey: 'dashboard' | 'settings' | 'researchRuntime' | 'methodSkillCenter'
   icon: LucideIcon
   requiredRoles?: readonly string[]
   pinned?: boolean
@@ -47,20 +33,6 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     requiredRoles: rolesForPage('method-skill-center'),
   },
   {
-    key: 'reference',
-    path: '/reference',
-    labelKey: 'reference',
-    icon: TableProperties,
-    requiredRoles: ['admin', 'operator'],
-  },
-  {
-    key: 'rich-reference',
-    path: '/rich-reference',
-    labelKey: 'richReference',
-    icon: ChartNoAxesCombined,
-    requiredRoles: ['admin'],
-  },
-  {
     key: 'settings',
     path: '/settings',
     labelKey: 'settings',
@@ -72,7 +44,7 @@ export function filterNavigationByRoles(
   roles: readonly string[],
   items: readonly AdminNavigationItem[] = adminNavigation,
 ) {
-  const roleSet = new Set(roles)
+  const roleSet = new Set(roles.length === 1 ? roles : [])
   return items.filter(
     (item) => !item.requiredRoles || item.requiredRoles.some((role) => roleSet.has(role)),
   )

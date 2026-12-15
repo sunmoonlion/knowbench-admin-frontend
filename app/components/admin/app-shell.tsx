@@ -1,6 +1,5 @@
 'use client'
 
-import policy from '@/lib/staff-policy.json'
 import { Menu, PanelLeftClose, PanelLeftOpen, Settings, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useEffect, useMemo } from 'react'
@@ -12,6 +11,7 @@ import {
 } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 import { useUiStore } from '@/store/ui'
+import { StaffSwitch } from './staff-switch'
 import { InterfaceSettings } from './interface-settings'
 
 type AppShellProps = {
@@ -35,11 +35,6 @@ export function AppShell({ children, locale, roles, userLabel }: AppShellProps) 
   const closeTab = useUiStore((state) => state.closeTab)
   const closeOtherTabs = useUiStore((state) => state.closeOtherTabs)
   const syncTabs = useUiStore((state) => state.syncTabs)
-  const jobNames = roles
-    .filter((role) => Object.hasOwn(policy.roles, role))
-    .map((role) =>
-      locale.startsWith('zh') ? policy.roles[role as keyof typeof policy.roles] : role,
-    )
   const allowedNavigation = useMemo(() => filterNavigationByRoles(roles), [roles])
   const current = findNavigationItem(pathname)
   const allowedTabs = useMemo(
@@ -122,10 +117,8 @@ export function AppShell({ children, locale, roles, userLabel }: AppShellProps) 
             </nav>
           </div>
           <div className="admin-header-actions">
-            <span className="admin-user-label" title={jobNames.join(' · ')}>
-              {userLabel}
-              {jobNames.length > 0 && ' · ' + jobNames.join(' / ')}
-            </span>
+            <StaffSwitch />
+            <span className="admin-user-label">{userLabel}</span>
             <button
               type="button"
               className="icon-button"
