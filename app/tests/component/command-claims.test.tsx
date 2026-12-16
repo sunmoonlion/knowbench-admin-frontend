@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { it, expect, vi } from 'vitest'
 import { ClaimHistory } from '@/components/admin/command-claims'
-import { commandClaims } from '@/contracts/runtime-issues'
+import { commandClaims, inspection } from '@/contracts/runtime-issues'
 const item = {
   ordinal: 6,
   state: 'check',
@@ -43,4 +43,18 @@ it('keeps the original unknown outcome distinct from the later verified reply', 
   expect(screen.getByText(/#6 · 派发结束时结果待核/)).toBeVisible()
   expect(screen.getByText(/从原会话核回回复/)).toBeVisible()
   expect(screen.getByText(/已核到回合受理/)).toBeVisible()
+})
+
+it('accepts a device hold without revealing the computer or directory', () => {
+  const state = inspection.shape.continuation
+  const waiting = {
+    checked_at: item.claimed_at,
+    state: 'device_hold',
+    definition: 'unknown',
+    claims: { ...page, items: [], before: null },
+  }
+  expect(state.parse(waiting)).toEqual(waiting)
+  for (const extra of [{ device_id: 'private' }, { directory: '/private' }, { restart: true }]) {
+    expect(state.safeParse({ ...waiting, ...extra }).success).toBe(false)
+  }
 })

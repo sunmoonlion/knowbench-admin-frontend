@@ -133,6 +133,7 @@ export const inspection = z
           'claimed',
           'version_hold',
           'project_hold',
+          'device_hold',
           'task_closed',
           'changed',
           'awaiting',

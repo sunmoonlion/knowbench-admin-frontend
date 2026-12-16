@@ -548,6 +548,7 @@ function IssueDetails({
         finished: ['原回合已结束', 'Turn ended'],
         cancelled: ['启动前已取消', 'Cancelled before start'],
         unconfirmed: ['受理待核', 'Acceptance unconfirmed'],
+        device_hold: ['等待原电脑和目录', 'Waiting for computer and folder'],
         project_hold: ['原项目正在使用', 'Project in use'],
         version_hold: ['等待兼容版本', 'Waiting for a compatible version'],
         verification_required: ['执行结果待核', 'Result unverified'],
@@ -858,6 +859,10 @@ function Continuation({
     check: ['执行结果待核，请勿重派。', 'Result unverified. Do not dispatch again.'],
     queued: ['原命令等待领取。', 'Waiting for the original command to be claimed.'],
     claimed: ['原命令已领取，尚未确认执行。', 'Command claimed. Execution is unconfirmed.'],
+    device_hold: [
+      '原命令尚未派出。请本人核对原电脑的 Link 连接和项目目录授权，无需重新提交。',
+      'The command has not been sent. The owner can check Link and folder access on the original computer without resubmitting.',
+    ],
     project_hold: [
       '原项目由另一委托占用，等待交回，不能代停。',
       'Another task holds the project. Wait for handback.',
