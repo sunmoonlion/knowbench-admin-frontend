@@ -1,6 +1,31 @@
 import { z } from 'zod'
 
+const approvalTime = z.string().datetime({ offset: true })
+const approvalStatus = z.strictObject({
+  kind: z.enum(['business', 'codex', 'unverified']),
+  requested_at: approvalTime,
+  decision: z.enum(['pending', 'approved', 'declined', 'expired', 'cancelled', 'unverified']),
+  decided_at: approvalTime.nullable(),
+  started_at: approvalTime.nullable(),
+  sent_at: approvalTime.nullable(),
+  result: z.enum([
+    'unverified',
+    'waiting',
+    'unsent',
+    'in_flight',
+    'completed',
+    'failed',
+    'declined',
+    'unknown',
+  ]),
+  received_at: approvalTime.nullable(),
+  access: z.enum(['unverified', 'recorded', 'expired', 'changed', 'withdrawn', 'ended', 'paused']),
+  withdrawn_at: approvalTime.nullable(),
+})
+export type ApprovalStatus = z.infer<typeof approvalStatus>
+
 const executionSummary = z.strictObject({
+  approvals: z.array(approvalStatus).min(1).optional(),
   file: z
     .strictObject({
       target: z.enum(['sandbox', 'attempt']),
@@ -152,6 +177,9 @@ export const inspection = z
         definition: z.enum(['original', 'retained', 'compatible', 'unavailable', 'unknown']),
       })
       .nullish(),
+    approval_check: z
+      .strictObject({ checked_at: timestamp, items: z.array(approvalStatus).min(1) })
+      .optional(),
     execution: executionSummary.nullish(),
     explanations: z.array(z.string()),
     pending: id.nullable(),
@@ -189,6 +217,20 @@ export const inspection = z
     observed_at: timestamp,
   })
   .strict()
+  .refine((data) => {
+    if (!data.approval_check) return true
+    const original = data.execution?.approvals
+    return (
+      !data.closed &&
+      !!data.task_id &&
+      original?.length === data.approval_check.items.length &&
+      original.every(
+        (item, n) =>
+          item.kind === data.approval_check?.items[n]?.kind &&
+          item.requested_at === data.approval_check?.items[n]?.requested_at,
+      )
+    )
+  })
 export const peers = z.array(z.object({ actor_id: id, name: z.string() }).strict())
 export const changed = z.object({ operation_id: id, revision: z.number().int() }).strict()
 export type Item = z.infer<typeof row>

@@ -1,5 +1,7 @@
 'use client'
 
+import { ApprovalTimeline } from './approval-timeline'
+
 import { useEffect, useState, useRef } from 'react'
 import { useLocale } from 'next-intl'
 import { z } from 'zod'
@@ -635,11 +637,44 @@ function IssueDetails({
                     {zh ? '报告人确认的执行摘要' : 'Execution summary confirmed by the reporter'}
                   </h3>
                   <Summary value={data.execution} zh={zh} />
+                  {data.execution.approvals && (
+                    <ApprovalTimeline items={data.execution.approvals} zh={zh} />
+                  )}
                   <p className="text-muted-foreground">
                     {zh
                       ? '仅反映提交报告时的记录，不能据此审批或恢复执行。'
                       : 'Recorded when reported. This grants no approval or execution rights.'}
                   </p>
+                </section>
+              )}
+              {data.execution?.approvals && (
+                <section className="grid min-w-0 gap-2 rounded-lg border p-3">
+                  <h3 className="font-medium">
+                    {zh ? '原请求当前核查' : 'Current check of reported requests'}
+                  </h3>
+                  {data.approval_check ? (
+                    <>
+                      <p className="text-muted-foreground text-sm">
+                        <time dateTime={data.approval_check.checked_at}>
+                          {new Date(data.approval_check.checked_at).toLocaleString(
+                            zh ? 'zh-CN' : 'en',
+                          )}
+                        </time>
+                      </p>
+                      <ApprovalTimeline items={data.approval_check.items} zh={zh} />
+                      <p className="text-muted-foreground text-sm">
+                        {zh
+                          ? '开始派发只表示进入派发流程。结果待核时，请原端查证，勿重发。授权记录不能替代执行时核权。'
+                          : 'Dispatch start records entry to the dispatch process. Verify missing receipts with the original service before any retry. Execution requires its own access check.'}
+                      </p>
+                    </>
+                  ) : (
+                    <p role="status">
+                      {zh
+                        ? '当前无法核实原请求，请保留报告时的记录。'
+                        : 'Current status unavailable. Refer to the original report.'}
+                    </p>
+                  )}
                 </section>
               )}
               {data.explanations.map((value, i) => (
