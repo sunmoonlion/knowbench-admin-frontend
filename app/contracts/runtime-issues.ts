@@ -1,6 +1,13 @@
 import { z } from 'zod'
 
 const executionSummary = z.strictObject({
+  file: z
+    .strictObject({
+      target: z.enum(['sandbox', 'attempt']),
+      outcome: z.enum(['completed', 'failed', 'declined']),
+      versions: z.enum(['created', 'deleted', 'changed', 'unverified']),
+    })
+    .optional(),
   selected: z
     .strictObject({
       number: z.number().int().positive(),
