@@ -18,6 +18,8 @@ const executionSummary = z.strictObject({
       operation: z
         .enum([
           'awaiting_approval',
+          'pending_dispatch',
+          'not_dispatched',
           'dispatching',
           'succeeded',
           'failed',
