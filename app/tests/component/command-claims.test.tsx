@@ -10,11 +10,11 @@ const item = {
   closed_at: '2026-12-16T00:12:40Z',
   changed_generation: true,
 }
-const page = { since_submission: false, acknowledgement: 'unknown', items: [item], before: 6 }
+const page = { acknowledgement: 'unknown', items: [item], before: 6 }
 it('shows claim history separately from turn acknowledgements and checks the next page by ordinal', () => {
   const load = vi.fn()
   render(<ClaimHistory zh busy={false} claims={commandClaims.parse(page)} load={load} />)
-  expect(screen.getByText(/旧记录不完整/)).toBeVisible()
+  expect(screen.getByText(/领取次数不能用来计算模型调用或费用/)).toBeVisible()
   expect(screen.getByText(/尚未核到回合受理/)).toBeVisible()
   expect(screen.getByText(/租约代次已变化/)).toBeVisible()
   expect(screen.getByText(/#6 · 结果待核/)).toBeVisible()
@@ -43,6 +43,14 @@ it('keeps the original unknown outcome distinct from the later verified reply', 
   expect(screen.getByText(/#6 · 派发结束时结果待核/)).toBeVisible()
   expect(screen.getByText(/从原会话核回回复/)).toBeVisible()
   expect(screen.getByText(/已核到回合受理/)).toBeVisible()
+})
+
+it('distinguishes no claim from an acknowledgement and rejects the removed field', () => {
+  const empty = commandClaims.parse({ ...page, items: [], before: null })
+  render(<ClaimHistory zh busy={false} claims={empty} load={vi.fn()} />)
+  expect(screen.getByText('尚无领取记录。')).toBeVisible()
+  expect(screen.getByText(/尚未核到回合受理/)).toBeVisible()
+  expect(commandClaims.safeParse({ ...page, since_submission: false }).success).toBe(false)
 })
 
 it('accepts a device hold without revealing the computer or directory', () => {

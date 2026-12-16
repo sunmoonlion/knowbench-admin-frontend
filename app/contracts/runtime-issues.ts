@@ -96,7 +96,6 @@ const feedback = z
 const ordinal = z.number().int().positive()
 export const commandClaims = z
   .strictObject({
-    since_submission: z.boolean(),
     acknowledgement: z.enum(['received', 'unknown', 'ambiguous']),
     items: z
       .array(

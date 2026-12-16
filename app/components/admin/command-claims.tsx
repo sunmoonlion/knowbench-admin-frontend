@@ -42,14 +42,8 @@ export function ClaimHistory({
         {zh
           ? '按领取倒序。领取次数不能用来计算模型调用或费用。'
           : 'Newest claims first. Claim counts cannot establish model use or charges.'}
-        {!claims.since_submission &&
-          (zh
-            ? '旧记录不完整，编号从开始留存时计算。'
-            : ' Older history is incomplete. Numbers start when recording began.')}
       </p>
-      {claims.since_submission && !claims.items.length && (
-        <p>{zh ? '尚无领取记录。' : 'No claim recorded.'}</p>
-      )}
+      {!claims.items.length && <p>{zh ? '尚无领取记录。' : 'No claim recorded.'}</p>}
       <ol className="divide-y">
         {claims.items.map((item) => (
           <li key={item.ordinal} className="min-w-0 space-y-1 py-2 wrap-anywhere">
