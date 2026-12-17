@@ -32,7 +32,14 @@ const server = createServer((request, response) => {
       upstreamResponse.pipe(response)
     },
   )
+  // A paired browser can leave an assignment while its event stream is live.
+  if (request.method === 'GET') {
+    response.on('close', () => {
+      if (!response.writableFinished) upstream.destroy()
+    })
+  }
   upstream.on('error', () => {
+    if (response.destroyed) return
     if (!response.headersSent) response.writeHead(502, { 'content-type': 'text/plain' })
     response.end('upstream unavailable')
   })
