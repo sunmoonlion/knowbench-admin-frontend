@@ -33,6 +33,7 @@ const titles = {
   answer: ['已答复', 'Reply received'],
   withdraw: ['撤回补证', 'Withdraw request'],
   finding: ['记录核对结果', 'Record findings'],
+  decline: ['说明原因并退回服务大厅', 'Decline with reason'],
   close: ['办结问题', 'Close issue'],
   status: ['原状态和时间', 'Original status and time'],
   report: ['已受理', 'Received'],
@@ -516,7 +517,13 @@ function IssueDetails({
       )
       if (result.operation_id !== operation_id || result.revision !== data.summary.revision + 1)
         throw Error()
-      if (action === 'close')
+      if (action === 'decline')
+        back(
+          zh
+            ? '已记录退回原因，请由原服务单继续跟进。'
+            : 'Declined. The service team will follow up.',
+        )
+      else if (action === 'close')
         back(zh ? '问题已办结，原业务保持不变。' : 'Issue closed. Original work unchanged.')
       else reload()
     } catch (e) {
@@ -545,6 +552,7 @@ function IssueDetails({
         FAILED: ['失败', 'Failed'],
         CANCELLED: ['已取消', 'Cancelled'],
         REJECTED: ['未通过', 'Rejected'],
+        location_verified: ['已核实原位置和版本', 'Original location and version checked'],
         accepted: ['已受理', 'Accepted'],
         started: ['已启动', 'Started'],
         finished: ['原回合已结束', 'Turn ended'],
@@ -564,8 +572,22 @@ function IssueDetails({
       <header className="space-y-2 border-b pb-3">
         <h2 className="font-semibold">{copy(zh, data.summary.category)}</h2>
         <p className="text-sm break-all">
-          {data.task_id ? (zh ? '原委托' : 'Task') : zh ? '原提交' : 'Submission'} ·{' '}
-          {data.task_id ?? data.turn_request_id}
+          {data.service
+            ? (zh ? '服务大厅转交 · ' : 'From Service Hall · ') +
+              {
+                project: ['原项目', 'Project'],
+                task: ['原委托', 'Task'],
+                conversation: ['原会话', 'Conversation'],
+                interaction: ['原待办', 'Pending item'],
+              }[data.service.kind][zh ? 0 : 1]
+            : data.task_id
+              ? zh
+                ? '原委托'
+                : 'Task'
+              : zh
+                ? '原提交'
+                : 'Submission'}{' '}
+          · {data.service?.key ?? data.task_id ?? data.turn_request_id}
         </p>
         <p className="text-muted-foreground text-sm break-all">
           {zh ? '问题号' : 'Issue'} · {id}
@@ -622,6 +644,12 @@ function IssueDetails({
                     {data.attempt_id ?? (zh ? '尚未核实' : 'Unconfirmed')}
                   </p>
                 </>
+              ) : data.service ? (
+                <p>
+                  {zh
+                    ? '仅核对所选对象与本人说明。没有提交运行或批准请求。'
+                    : 'Review the selected item and the submitted question only. No run or approval was requested.'}
+                </p>
               ) : (
                 <>
                   <p className="break-all">
@@ -1106,6 +1134,7 @@ function FeedbackPanel({
               value={action}
               onChange={(e) => set(e.target.value)}
             >
+              {data.service?.can_decline && <option value="decline">{copy(zh, 'decline')}</option>}
               {(['finding', 'ask', 'withdraw', 'close'] as const).map((k) => (
                 <option
                   key={k}
@@ -1131,7 +1160,7 @@ function FeedbackPanel({
               ))}
             </select>
           </label>
-          {action === 'ask' && (
+          {action === 'ask' && !data.service && (
             <label className="grid gap-1">
               {zh ? '只供本次经办查看' : 'For this assignment only'}
               <select name="piece" className={input}>
@@ -1142,9 +1171,13 @@ function FeedbackPanel({
             </label>
           )}
           <p className="text-muted-foreground">
-            {zh
-              ? '以下内容会回告报告人。请勿填写文件、账号或内部信息。'
-              : 'These details reach the reporter. Omit files, accounts and internal information.'}
+            {data.service
+              ? zh
+                ? '说明和下一步会回到原服务单。请勿填写文件、账号或内部信息。'
+                : 'The explanation and next steps go to the original service ticket. Omit files, accounts and private information.'
+              : zh
+                ? '以下内容会回告报告人。请勿填写文件、账号或内部信息。'
+                : 'These details reach the reporter. Omit files, accounts and internal information.'}
           </p>
           <label className="grid gap-1">
             {action === 'ask'

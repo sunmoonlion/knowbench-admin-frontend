@@ -107,7 +107,7 @@ const fragment = z.record(z.string(), z.string())
 const feedback = z
   .object({
     revision: z.number().int().positive(),
-    action: z.enum(['ask', 'answer', 'withdraw', 'finding', 'close']),
+    action: z.enum(['ask', 'answer', 'withdraw', 'finding', 'close', 'decline']),
     at: timestamp,
     evidence_id: id.nullable(),
     message: z.string().nullable(),
@@ -147,6 +147,13 @@ export type CommandClaims = z.infer<typeof commandClaims>
 export const inspection = z
   .object({
     summary: row,
+    service: z
+      .strictObject({
+        kind: z.enum(['project', 'conversation', 'interaction', 'task']),
+        key: id,
+        can_decline: z.boolean(),
+      })
+      .optional(),
     task_id: id.nullable(),
     source_session: id.nullable(),
     turn_request_id: id.nullable(),
@@ -203,6 +210,7 @@ export const inspection = z
               'withdraw',
               'finding',
               'close',
+              'decline',
             ]),
             revision: z.number().int().positive(),
             at: timestamp,
@@ -218,6 +226,13 @@ export const inspection = z
   })
   .strict()
   .refine((data) => {
+    if (
+      data.service &&
+      (data.turn_request_id ||
+        data.source_session ||
+        (data.service.kind === 'task' ? data.service.key !== data.task_id : !!data.task_id))
+    )
+      return false
     if (!data.approval_check) return true
     const original = data.execution?.approvals
     return (

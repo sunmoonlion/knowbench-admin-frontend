@@ -84,3 +84,15 @@ it('原报告和刷新范围逐项一致，拒绝新增请求、换审批来源�
   for (const patch of [{ closed: true }, { task_id: null }, { execution: null }])
     expect(inspection.safeParse({ ...data, ...patch }).success).toBe(false)
 })
+
+it('binds a service referral to its original and admits no private payload', () => {
+  const service = { kind: 'task', key: id, can_decline: false }
+  expect(inspection.safeParse({ ...data, service }).success).toBe(true)
+  for (const patch of [
+    { key: crypto.randomUUID() },
+    { kind: 'project' },
+    { private: 'private note' },
+  ]) {
+    expect(inspection.safeParse({ ...data, service: { ...service, ...patch } }).success).toBe(false)
+  }
+})
