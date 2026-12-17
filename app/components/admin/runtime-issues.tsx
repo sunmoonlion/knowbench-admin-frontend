@@ -33,6 +33,7 @@ const titles = {
   answer: ['已答复', 'Reply received'],
   withdraw: ['撤回补证', 'Withdraw request'],
   finding: ['记录核对结果', 'Record findings'],
+  cancel: ['本人已停止本项核对', 'Owner stopped this check'],
   decline: ['说明原因并退回服务大厅', 'Decline with reason'],
   close: ['办结问题', 'Close issue'],
   status: ['原状态和时间', 'Original status and time'],
