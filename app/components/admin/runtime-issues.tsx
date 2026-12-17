@@ -634,8 +634,8 @@ function IssueDetails({
                 <>
                   <p>
                     {zh ? '任务修订' : 'Revision'} {data.task_revision} ·{' '}
-                    {(data.step_index ?? 0) > 0
-                      ? (zh ? '步骤 ' : 'Step ') + data.step_index
+                    {(data.step_number ?? 0) > 0
+                      ? (zh ? '步骤 ' : 'Step ') + data.step_number
                       : zh
                         ? '未确认具体步骤'
                         : 'Step not identified'}

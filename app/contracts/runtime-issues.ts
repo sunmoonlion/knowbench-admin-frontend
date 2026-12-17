@@ -220,7 +220,7 @@ export const inspection = z
       )
       .min(1),
     task_revision: z.number().int().nullable(),
-    step_index: z.number().int().nullable(),
+    step_number: z.number().int().nullable(),
     attempt_id: id.nullable(),
     observed_state: z.string(),
     observed_at: timestamp,

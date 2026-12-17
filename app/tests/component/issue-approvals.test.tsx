@@ -46,7 +46,7 @@ const data = {
   valid_until: at,
   history: [{ action: 'report', revision: 1, at }],
   task_revision: 2,
-  step_index: 1,
+  step_number: 1,
   attempt_id: id,
   observed_state: 'WAITING',
   observed_at: at,
