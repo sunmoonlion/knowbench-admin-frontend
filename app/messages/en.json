@@ -144,6 +144,8 @@
     "denied": "Role or independence checks did not pass. Check your assignment.",
     "invalid": "Check the required fields.",
     "checkedAt": "Checked",
+    "cloudBrowser": "Anonymous cloud browser · Check versions without opening the site",
+    "browserScope": "Submit {input} once. Verify {input} and {output}.",
     "publicTools": "Public tools",
     "complete": "Complete · {count} operations",
     "login": "Connect an account to see available tools",

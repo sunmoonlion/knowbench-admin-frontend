@@ -507,6 +507,29 @@ function ReviewPanel({
               <p>
                 {service.endpoint} · {service.authentication.join(' / ')}
               </p>
+              {service.browser_operations.length > 0 && (
+                <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
+                  <p className="font-medium">{t('cloudBrowser')}</p>
+                  {service.browser_operations.map((op) => (
+                    <div key={op.policy_digest} className="rounded border p-2">
+                      <p>
+                        {op.operation} · {t('revision')} {op.revision}
+                      </p>
+                      <p>
+                        {op.driver} {op.version} · Chromium {op.browser}
+                      </p>
+                      <p>
+                        {op.site} → {op.result_path}
+                      </p>
+                      <p>{t('browserScope', { input: op.input_label, output: op.result_label })}</p>
+                      <p>
+                        {op.sends} → {op.returns} · {op.format}
+                      </p>
+                      <p className="font-mono text-xs">SHA-256 {op.policy_digest}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
               <p>{t(service.status)}</p>
               {service.checked_at && (
                 <p>

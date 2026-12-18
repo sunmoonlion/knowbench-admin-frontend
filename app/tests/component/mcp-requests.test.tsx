@@ -91,6 +91,7 @@ it('shows registration and public catalog separately without exposing personal t
     environment: 'test',
     endpoint: 'https://mail.example/mcp',
     authentication: ['bearer'],
+    browser_operations: [],
     audience: 'personal',
     basis: 'f'.repeat(64),
     status: 'ready',
