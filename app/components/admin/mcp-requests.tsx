@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
+import { PublicLabels } from './public-labels'
 import { Button } from '@/components/ui/button'
 import { ApiClientError, requestJson } from '@/lib/api/client'
 import { randomUUID } from '@/lib/browser/random-uuid'
@@ -70,7 +71,7 @@ function Desk({ role, actor, csrf }: { role: Job; actor: string; csrf: string })
     queryKey: [...base, 'registry'],
     queryFn: async ({ signal }) => registry.parse(await requestJson(api + '/registry', { signal })),
     gcTime: 0,
-    enabled: !access && registryAllowed && !!chosen,
+    enabled: !access && registryAllowed && (!!chosen || role === 'knowbench.integration'),
     refetchOnWindowFocus: 'always',
   })
   const refresh = () => cache.invalidateQueries({ queryKey: base })
@@ -213,6 +214,9 @@ function Desk({ role, actor, csrf }: { role: Job; actor: string; csrf: string })
         <p role="alert">{t('denied')}</p>
       ) : (
         <>
+          {role === 'knowbench.integration' && !catalog.isError && catalog.data && (
+            <PublicLabels actor={actor} csrf={csrf} services={catalog.data} />
+          )}
           <div className="flex flex-wrap gap-2">
             {jobs[role].map((k) => (
               <Button

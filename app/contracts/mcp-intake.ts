@@ -101,3 +101,39 @@ export const pending = z.strictObject({
 })
 export type Pending = z.infer<typeof pending>
 export const isDeployment = (cmd: Command) => deploy.safeParse(cmd).success
+
+export const publicLabel = z.strictObject({
+  audience: z.literal('public'),
+  source: z.enum(['native', 'reviewer', 'model']),
+  revision: z.int().nonnegative(),
+  wording: z
+    .strictObject({
+      title: z.string().min(1).max(100),
+      purpose: z.string().max(280),
+      category: z.string().max(80),
+    })
+    .nullable(),
+})
+const publicEntry = z.strictObject({
+  name: z.string(),
+  description: z.string(),
+  descriptor_digest: z.string().regex(/^[a-f0-9]{64}$/),
+  inputSchema: z.record(z.string(), z.unknown()),
+  outputSchema: z.record(z.string(), z.unknown()).nullish(),
+  label: publicLabel,
+  reviewed: z.object({ effect: z.enum(['read', 'write', 'send']) }).nullable(),
+})
+export const publicOperations = z.strictObject({
+  service_id: z.uuid(),
+  revision,
+  listing: z.strictObject({
+    status: z.literal('complete'),
+    checked_at: stamp,
+    count: z.int().nonnegative(),
+    digest: z.string().regex(/^[a-f0-9]{64}$/),
+  }),
+  total: z.int().nonnegative(),
+  offset: z.int().nonnegative(),
+  items: z.array(publicEntry).max(10),
+})
+export type PublicOperation = z.infer<typeof publicEntry>

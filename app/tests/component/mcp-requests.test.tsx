@@ -137,3 +137,83 @@ it('shows registration and public catalog separately without exposing personal t
   expect(await screen.findByText(new RegExp(t.login))).toBeVisible()
   expect(screen.queryByRole('button', { name: t.accept })).toBeNull()
 })
+
+it('corrects one published operation without an intake decision or account fields', async () => {
+  const c = zh.publicLabels,
+    service_id = crypto.randomUUID(),
+    basis = 'b'.repeat(64),
+    proof = 'c'.repeat(64)
+  const service = {
+    service_id,
+    revision: 1,
+    name: 'Office',
+    provider: 'Lab',
+    purpose: 'Mail',
+    endpoint: 'https://example.test',
+    environment: 'test',
+    authentication: ['none'],
+    lookup_operations: [],
+    audience: 'personal',
+    basis,
+    status: 'ready',
+    attempt: crypto.randomUUID(),
+    fault: null,
+    checked_at: item.submitted_at,
+    public_status: 'complete',
+    public_count: 1,
+  }
+  let label: unknown = { audience: 'public', revision: 0, source: 'native', wording: null }
+  const mock = vi.mocked(requestJson)
+  mock.mockImplementation(async (path, options) => {
+    if (path === api + '/registry') return [service]
+    if (path === api + '/registry/' + service_id + '/operations/labels') {
+      label = {
+        audience: 'public',
+        revision: 1,
+        source: 'reviewer',
+        wording: { title: '查邮件', purpose: '', category: '' },
+      }
+      return label
+    }
+    if (String(path).includes('/operations?'))
+      return {
+        service_id,
+        revision: 1,
+        listing: { status: 'complete', count: 1, digest: basis, checked_at: item.submitted_at },
+        offset: 0,
+        total: 1,
+        items: [
+          {
+            name: 'read_mail',
+            description: 'Read messages',
+            inputSchema: {},
+            descriptor_digest: proof,
+            label,
+            reviewed: { effect: 'read' },
+          },
+        ],
+      }
+    if (options?.method === 'POST') throw Error('Unexpected write')
+    return { items: [], cursor: null }
+  })
+  desk('knowbench.integration')
+  fireEvent.click(await screen.findByText(c.heading))
+  fireEvent.change(screen.getByRole('combobox', { name: new RegExp(c.service) }), {
+    target: { value: service_id },
+  })
+  fireEvent.click(await screen.findByText(c.edit))
+  fireEvent.change(screen.getByLabelText(c.title), { target: { value: '查邮件' } })
+  fireEvent.click(screen.getByText(c.save))
+  expect(await screen.findByText(/查邮件 · 平台已纠正/)).toBeVisible()
+  const posts = mock.mock.calls.filter(([, options]) => options?.method === 'POST')
+  expect(posts).toHaveLength(1)
+  expect(posts[0][1]?.body).toEqual({
+    operation_id: expect.any(String),
+    revision: 1,
+    basis,
+    name: 'read_mail',
+    descriptor_digest: proof,
+    label_revision: 0,
+    wording: { title: '查邮件', category: '', purpose: '' },
+  })
+})
