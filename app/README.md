@@ -6,7 +6,7 @@ SunmoonAI Knowbench 的 Next.js Admin 实例。它完整继承模板通用能力
 Tailwind/shadcn UI、同源 `/api` 接入和 Node standalone 构建。
 
 运行岗从首页或 `/runtime-issues` 查看本人可办与可领取的问题。接入审核岗从
-`/method-skill-center` 查询登记信息。切换岗位后按新岗位重新核对可见范围。
+`/mcp-requests` 按岗位受理服务接入申请、移交经办或核对部署。切换岗位后按新岗位重新核对可见范围。
 
 ## 本地开发
 
