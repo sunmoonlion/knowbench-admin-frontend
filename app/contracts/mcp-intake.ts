@@ -25,6 +25,17 @@ export const page = z.strictObject({
   cursor: z.strictObject({ request_id: z.uuid(), submitted_at: stamp }).nullable(),
 })
 export const reviewers = z.array(z.strictObject({ actor_id: z.uuid(), name: z.string() }))
+const lookup = z.strictObject({
+  input_label: z.string(),
+  result_label: z.string(),
+  sends: z.string(),
+  returns: z.string(),
+  format: z.enum(['date', 'decimal']),
+  version: z.string(),
+  operation: z.string(),
+  revision: z.string(),
+  policy_digest: z.string().regex(/^[a-f0-9]{64}$/),
+})
 export const registry = z.array(
   z.strictObject({
     service_id: z.uuid(),
@@ -35,23 +46,24 @@ export const registry = z.array(
     endpoint: z.string(),
     environment: z.string(),
     authentication: z.array(z.string()),
-    browser_operations: z.array(
-      z.strictObject({
-        location: z.literal('cloud_browser'),
-        site: z.string().startsWith('https://'),
-        result_path: z.string().startsWith('/'),
-        input_label: z.string(),
-        result_label: z.string(),
-        sends: z.string(),
-        returns: z.string(),
-        format: z.enum(['date', 'decimal']),
-        driver: z.literal('@playwright/mcp'),
-        version: z.string(),
-        browser: z.string(),
-        operation: z.string(),
-        revision: z.string(),
-        policy_digest: z.string().regex(/^[a-f0-9]{64}$/),
-      }),
+    lookup_operations: z.array(
+      z.discriminatedUnion('location', [
+        lookup.extend({
+          location: z.literal('cloud_browser'),
+          driver: z.literal('@playwright/mcp'),
+          site: z.string().startsWith('https://'),
+          result_path: z.string().startsWith('/'),
+          browser: z.string(),
+        }),
+        lookup.extend({
+          location: z.enum(['local_browser', 'local_desktop']),
+          driver: z.literal('cua-driver'),
+          source: z.string(),
+          application_version: z.string().nullable(),
+          heading: z.string(),
+          submit_label: z.string(),
+        }),
+      ]),
     ),
     audience: z.enum(['personal', 'restricted']),
     basis: z.string().regex(/^[a-f0-9]{64}$/),

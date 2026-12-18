@@ -507,20 +507,37 @@ function ReviewPanel({
               <p>
                 {service.endpoint} · {service.authentication.join(' / ')}
               </p>
-              {service.browser_operations.length > 0 && (
+              {service.lookup_operations.length > 0 && (
                 <div className="min-w-0 space-y-2 [overflow-wrap:anywhere]">
-                  <p className="font-medium">{t('cloudBrowser')}</p>
-                  {service.browser_operations.map((op) => (
+                  {service.lookup_operations.map((op) => (
                     <div key={op.policy_digest} className="rounded border p-2">
                       <p>
                         {op.operation} · {t('revision')} {op.revision}
                       </p>
-                      <p>
-                        {op.driver} {op.version} · Chromium {op.browser}
-                      </p>
-                      <p>
-                        {op.site} → {op.result_path}
-                      </p>
+                      {op.location === 'cloud_browser' ? (
+                        <>
+                          <p>{t('cloudBrowser')}</p>
+                          <p>
+                            {op.driver} {op.version} · Chromium {op.browser}
+                          </p>
+                          <p>
+                            {op.site} → {op.result_path}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <p>
+                            {t(op.location === 'local_browser' ? 'localBrowser' : 'localDesktop')}
+                          </p>
+                          <p>
+                            {op.driver} {op.version} · {op.source} {op.application_version}
+                          </p>
+                          <p>
+                            {op.heading} · {op.input_label} → {op.submit_label}
+                          </p>
+                          <p>{t('localScope')}</p>
+                        </>
+                      )}
                       <p>{t('browserScope', { input: op.input_label, output: op.result_label })}</p>
                       <p>
                         {op.sends} → {op.returns} · {op.format}

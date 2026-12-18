@@ -91,7 +91,25 @@ it('shows registration and public catalog separately without exposing personal t
     environment: 'test',
     endpoint: 'https://mail.example/mcp',
     authentication: ['bearer'],
-    browser_operations: [],
+    lookup_operations: [
+      {
+        location: 'local_desktop',
+        driver: 'cua-driver',
+        version: '0.76.8',
+        source: 'Delivery.exe',
+        application_version: '1.2.3',
+        heading: 'Delivery',
+        submit_label: 'Check',
+        input_label: 'Order',
+        result_label: 'Received',
+        sends: 'order',
+        returns: 'date',
+        format: 'date',
+        operation: 'check_delivery',
+        revision: '3',
+        policy_digest: 'b'.repeat(64),
+      },
+    ],
     audience: 'personal',
     basis: 'f'.repeat(64),
     status: 'ready',
@@ -113,6 +131,9 @@ it('shows registration and public catalog separately without exposing personal t
   desk('knowbench.operations')
   fireEvent.click(await screen.findByRole('button', { name: t.detail }))
   await screen.findByText(t.ready)
+  expect(screen.getByText(t.localScope)).toBeVisible()
+  expect(screen.getByText(/Delivery.exe/)).toBeVisible()
+  expect(screen.queryByText(t.cloudBrowser)).toBeNull()
   expect(await screen.findByText(new RegExp(t.login))).toBeVisible()
   expect(screen.queryByRole('button', { name: t.accept })).toBeNull()
 })
