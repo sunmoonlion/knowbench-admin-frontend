@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 
 type Reference = { id: string; operation: string; command: string; revision: number }
 type Options<T extends Reference> = {
+  issue?: boolean
   storage: string
   csrf: string
   schema: { parse: (input: unknown) => T }
@@ -18,6 +19,7 @@ type Options<T extends Reference> = {
 
 // Only the reference survives a reload. Recovery can never reconstruct a POST.
 export function useReviewReceipt<T extends Reference>({
+  issue = false,
   storage,
   csrf,
   schema,
@@ -49,7 +51,7 @@ export function useReviewReceipt<T extends Reference>({
   function confirm(ref: T, result: unknown) {
     if (!matches(ref, result)) throw new Error('Unexpected decision receipt')
     finish()
-    report(t('recorded', { action: label(ref.command), id: ref.id }))
+    report(t(issue ? 'issueRecorded' : 'recorded', { action: label(ref.command), id: ref.id }))
   }
   async function recover(ref: T) {
     if (busy || sending.current) return
@@ -97,7 +99,9 @@ export function useReviewReceipt<T extends Reference>({
         report(
           t(
             e.status === 409 || e.status === 404
-              ? 'conflict'
+              ? issue
+                ? 'issueConflict'
+                : 'conflict'
               : e.status === 422
                 ? 'invalid'
                 : 'denied',
@@ -117,7 +121,7 @@ export function useReviewReceipt<T extends Reference>({
           className="min-w-0 space-y-3 rounded-lg border p-4 text-sm [overflow-wrap:anywhere]"
           role="alert"
         >
-          <p>{t('pendingCheck', { id: unresolved.id })}</p>
+          <p>{t(issue ? 'issuePending' : 'pendingCheck', { id: unresolved.id })}</p>
           <Button className="min-h-11" disabled={busy} onClick={() => recover(unresolved)}>
             {t('checkReceipt')}
           </Button>

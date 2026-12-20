@@ -181,6 +181,9 @@
     "stale": "本次回执已失效"
   },
   "reviewReceipt": {
+    "issueRecorded": "已记录“{action}”。请在问题 {id} 核对当前状态。",
+    "issuePending": "问题 {id} 有一项处置结果待核。请勿重复提交。",
+    "issueConflict": "当前无法办理。请重新核对分派、版本、影响及环境供给。",
     "recorded": "已记录“{action}”。申请号 {id}，请查当前进度。",
     "storage": "无法保存操作号，未提交。请检查浏览器存储。",
     "unknownReceipt": "结果待核，请查原回执。",

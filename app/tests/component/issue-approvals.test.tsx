@@ -1,5 +1,13 @@
-import { render, screen } from '@testing-library/react'
-import { it, expect } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { it, expect, vi } from 'vitest'
+import { NextIntlClientProvider } from 'next-intl'
+import { ProgramDecision } from '@/components/admin/program-decision'
+import { requestJson } from '@/lib/api/client'
+import zh from '@/messages/zh-CN.json'
+vi.mock('@/lib/api/client', () => ({
+  requestJson: vi.fn(),
+  ApiClientError: class extends Error {},
+}))
 import { ApprovalTimeline } from '@/components/issue-evidence/approval-timeline'
 import { ProgramRecheck } from '@/components/admin/program-recheck'
 import { inspection } from '@/contracts/runtime-issues'
@@ -124,6 +132,99 @@ it('核验原调用、版本和入口，不能冒认已执行或更换回执', (
   rerender(<ProgramRecheck zh check={undefined} />)
   expect(screen.getByText(/当前无法核实原程序/)).toBeVisible()
   expect(screen.queryByText(receipt.call_id)).toBeNull()
+})
+
+it('紧急禁用单独授权。取消不写入，断线后只读核对同一问题和调用', async () => {
+  const receipt = {
+    call_id: crypto.randomUUID(),
+    version: 2,
+    origin: 'direct',
+    entry: 'script_file',
+    python: '3.13.14',
+    result: 'succeeded',
+  }
+  const intervention = {
+    action: 'suspend',
+    revision: 1,
+    owner_disabled: true,
+    preview: 'a'.repeat(64),
+    impact: {
+      frozen: 1,
+      guaranteed: 0,
+      tasks: 0,
+      calls: 0,
+      requests: 0,
+      unsettled: 1,
+      unverified: false,
+    },
+  }
+  const check = { receipt, access: 'disabled', checked_at: at }
+  const issue = { ...data, execution: { ...data.execution, program: receipt } }
+  const refresh = vi.fn()
+  const show = (decision?: unknown) =>
+    render(
+      <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={zh}>
+        <ProgramDecision
+          zh
+          csrf="test"
+          disabled={false}
+          refresh={refresh}
+          data={inspection.parse({ ...issue, program_check: { ...check, intervention: decision } })}
+        />
+      </NextIntlClientProvider>,
+    )
+  const mock = vi.mocked(requestJson)
+  const plain = show()
+  expect(screen.queryByRole('textbox')).toBeNull()
+  plain.unmount()
+  const first = show(intervention)
+  const reason = '等待检查回执'
+  const edit = screen.getByRole('textbox')
+  await waitFor(() => expect(edit).toBeEnabled())
+  fireEvent.change(edit, { target: { value: reason } })
+  fireEvent.click(screen.getByText('核对处置'))
+  fireEvent.click(screen.getByText('取消'))
+  expect(mock).not.toHaveBeenCalled()
+  mock.mockRejectedValueOnce(new Error('lost'))
+  fireEvent.click(screen.getByText('核对处置'))
+  fireEvent.click(screen.getByText('确认紧急禁用 v2'))
+  await screen.findByText(zh.reviewReceipt.unknownReceipt)
+  expect(mock).toHaveBeenCalledTimes(1)
+  const body = mock.mock.calls[0][1]?.body as { operation_id: string }
+  expect(body).toMatchObject({
+    call_id: receipt.call_id,
+    assignment_id: id,
+    reason,
+    issue_revision: 2,
+    action: 'suspend',
+    version: 2,
+    revision: 1,
+    preview: intervention.preview,
+  })
+  const key = 'bench.program.issue.' + id
+  expect(sessionStorage.getItem(key)).not.toContain(reason)
+  first.unmount()
+  show()
+  const saved = {
+    operation_id: body.operation_id,
+    issue_id: id,
+    version: 2,
+    action: 'suspend',
+    revision: 2,
+    state: 'disabled',
+    changed_at: at,
+    call_id: receipt.call_id,
+  }
+  mock
+    .mockResolvedValueOnce({ ...saved, call_id: crypto.randomUUID() })
+    .mockResolvedValueOnce(saved)
+  fireEvent.click(await screen.findByText(zh.reviewReceipt.checkReceipt))
+  await screen.findByText(zh.reviewReceipt.unknownReceipt)
+  expect(refresh).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText(zh.reviewReceipt.checkReceipt))
+  await waitFor(() => expect(refresh).toHaveBeenCalledOnce())
+  expect(sessionStorage.getItem(key)).toBeNull()
+  expect(mock.mock.calls.filter(([, o]) => o?.method === 'POST')).toHaveLength(1)
 })
 
 it('binds a service referral to its original and admits no private payload', () => {

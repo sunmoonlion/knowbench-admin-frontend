@@ -181,6 +181,9 @@
     "stale": "This result is stale"
   },
   "reviewReceipt": {
+    "issueRecorded": "Recorded “{action}”. Check the current status in issue {id}.",
+    "issuePending": "A decision in issue {id} is unconfirmed. Avoid resubmitting.",
+    "issueConflict": "Decision blocked. Recheck the assignment, version, impact and available environment.",
     "recorded": "Recorded “{action}”. Check request {id} for current progress.",
     "storage": "Unable to save the operation ID. Check browser storage before submitting.",
     "unknownReceipt": "Outcome unconfirmed. Check the original receipt.",

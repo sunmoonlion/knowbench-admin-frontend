@@ -8,6 +8,41 @@ import {
 
 const id = z.string().uuid()
 const timestamp = z.string().datetime({ offset: true })
+const intervention = z.enum(['suspend', 'reopen'])
+const count = z.number().int().nonnegative()
+export const decisionRef = z.strictObject({
+  id,
+  operation: id,
+  command: intervention,
+  revision: count,
+  call_id: id,
+  version: z.number().int().positive(),
+})
+export const decisionReceipt = z.strictObject({
+  issue_id: id,
+  operation_id: id,
+  action: intervention,
+  revision: z.number().int().positive(),
+  call_id: id,
+  version: z.number().int().positive(),
+  state: z.enum(['disabled', 'active']),
+  changed_at: timestamp,
+})
+const preview = z.strictObject({
+  action: intervention,
+  revision: count,
+  owner_disabled: z.boolean(),
+  preview: z.string().regex(/^[a-f0-9]{64}$/),
+  impact: z.strictObject({
+    frozen: count,
+    guaranteed: count,
+    tasks: count,
+    calls: count,
+    unsettled: count,
+    requests: count,
+    unverified: z.boolean(),
+  }),
+})
 export const category = z.enum(['progress', 'decision', 'receipt'])
 const row = z
   .object({
@@ -111,10 +146,12 @@ export const inspection = z
       .strictObject({
         checked_at: timestamp,
         receipt: reportedProgram,
+        intervention: preview.optional(),
         access: z.enum([
           'eligible',
           'method',
           'disabled',
+          'suspended',
           'withdrawn',
           'environment',
           'unverified',
@@ -174,7 +211,11 @@ export const inspection = z
     if (data.program_check) {
       const original = data.execution?.program
       const receipt = data.program_check.receipt
+      const decision = data.program_check.intervention
       if (
+        (decision &&
+          (!!data.service ||
+            (decision.action === 'reopen') !== (data.program_check.access === 'suspended'))) ||
         data.closed ||
         !data.task_id ||
         !original ||

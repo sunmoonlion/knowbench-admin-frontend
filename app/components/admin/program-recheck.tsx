@@ -2,6 +2,10 @@ import type { Facts } from '@/contracts/runtime-issues'
 import { ProgramReceipt } from '@/components/issue-evidence/program-receipt'
 
 const eligibility = {
+  suspended: [
+    '平台已紧急禁用本版。已发出的调用须按原回执核实。维护者不能自行解除平台限制。',
+    'The platform has suspended this version. Check existing calls by their original receipt. Only the platform can lift this restriction.',
+  ],
   method: [
     '原用户仍可在原方法中引用本版。启动前须另核环境和本次授权。',
     'The original user can still reference this version through the original method. Environment and authorization checks still apply.',

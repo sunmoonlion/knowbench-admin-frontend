@@ -3,6 +3,7 @@
 import { ApprovalTimeline } from '@/components/issue-evidence/approval-timeline'
 import { Summary } from '@/components/issue-evidence/summary'
 import { ProgramRecheck } from './program-recheck'
+import { ProgramDecision } from './program-decision'
 
 import { useEffect, useState, useRef } from 'react'
 import { useLocale } from 'next-intl'
@@ -678,6 +679,16 @@ function IssueDetails({
                 </section>
               )}
               {data.execution?.program && <ProgramRecheck check={data.program_check} zh={zh} />}
+              {data.program_check && !data.closed && (
+                <ProgramDecision
+                  data={data}
+                  key={data.assignment_id}
+                  csrf={csrf}
+                  zh={zh}
+                  disabled={busy}
+                  refresh={() => void review.current?.()}
+                />
+              )}
               {data.execution?.approvals && (
                 <section className="grid min-w-0 gap-2 rounded-lg border p-3">
                   <h3 className="font-medium">
