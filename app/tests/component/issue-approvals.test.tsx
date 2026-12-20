@@ -99,7 +99,7 @@ it('核验原调用、版本和入口，不能冒认已执行或更换回执', (
     call_id: crypto.randomUUID(),
     version: 2,
     origin: 'direct',
-    entry: 'script_file',
+    entry: 'function',
     result: 'unverified',
     python: null,
   }
@@ -114,6 +114,7 @@ it('核验原调用、版本和入口，不能冒认已执行或更换回执', (
   const view = inspection.parse(issue)
   const { rerender } = render(<ProgramRecheck zh check={view.program_check} />)
   expect(screen.getByText(/本版已撤下/)).toBeVisible()
+  expect(screen.getByText(/v2 · 本人直调 · 函数/)).toBeVisible()
   expect(
     inspection.safeParse({ ...issue, program_check: { ...current, access: 'method' } }).success,
   ).toBe(false)
@@ -123,6 +124,7 @@ it('核验原调用、版本和入口，不能冒认已执行或更换回执', (
   expect(screen.queryByRole('button')).toBeNull()
   for (const patch of [
     { version: 3 },
+    { entry: 'script_file' },
     { call_id: crypto.randomUUID() },
     { origin: 'method' },
     { python: null },
