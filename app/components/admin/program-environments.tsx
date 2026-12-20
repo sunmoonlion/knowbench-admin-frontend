@@ -10,12 +10,16 @@ import { randomUUID } from '@/lib/browser/random-uuid'
 import { api, page, pending, receipt, type Pending } from '@/contracts/program-environments'
 import { useReviewReceipt } from './review-receipt'
 import { EnvironmentDecision } from './environment-decision'
+import { EnvironmentChecks, ImageDetails } from './environment-checks'
 
 type Props = { actor: string; csrf: string; roles: readonly string[] }
 const queues = ['pending', 'preparing', 'verification', 'closed'] as const
 const input = 'bg-background min-h-11 w-full min-w-0 rounded-md border p-2 text-base'
 
 export function ProgramEnvironments(props: Props) {
+  if (canPerform(props.roles, 'environment_checks')) {
+    return <EnvironmentChecks key={props.actor} actor={props.actor} csrf={props.csrf} />
+  }
   if (!canPerform(props.roles, 'environment_desk')) return null
   return <Desk key={props.actor + '-' + props.roles[0]} {...props} />
 }
@@ -200,6 +204,17 @@ function Desk({ actor, roles, csrf }: Props) {
                         )}
                         {row.preparation_id && (
                           <p>{t('preparation', { id: row.preparation_id })}</p>
+                        )}
+                        {row.result && (
+                          <div className="space-y-2 rounded-md border p-3">
+                            <p>
+                              {t('evidence', {
+                                id: row.result.check_id,
+                                time: new Date(row.result.completed_at).toLocaleString(locale),
+                              })}
+                            </p>
+                            <ImageDetails image={row.result.image} />
+                          </div>
                         )}
                         {row.public_reason && (
                           <p className="whitespace-pre-wrap">{row.public_reason}</p>

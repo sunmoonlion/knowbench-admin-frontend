@@ -239,7 +239,8 @@
       "claim": "You will review these requirements. The applicant can see progress.",
       "prepare": "Check exact versions and public package sources. This decision only records the preparation job.",
       "decline": "Describe the unmet conditions and any alternative versions. The program and its bindings will stay unchanged.",
-      "transfer": "The selected reviewer will take over. The previous reviewer will lose access."
+      "transfer": "The selected reviewer will take over. The previous reviewer will lose access.",
+      "verify": "Accept this exact image for this request. The author still needs to select the environment and run a trial."
     },
     "target": "New reviewer",
     "choose": "Choose a reviewer",
@@ -247,6 +248,38 @@
     "refreshPeers": "Refresh reviewers",
     "reason": "Reason and any alternatives for the applicant",
     "submit": "Confirm · {action}",
-    "cancel": "Cancel"
+    "cancel": "Cancel",
+    "verify": "Accept result",
+    "evidence": "Check {id} passed at {time}. The entry point, dependencies and isolation were verified.",
+    "image": "Pinned image · Python {version}",
+    "checks": "Program environment checks",
+    "checkScope": "Only cloud preparations within your authorization appear here. The platform runs a fixed probe. A reviewer accepts the result separately for each request.",
+    "refreshChecks": "Refresh checks",
+    "noChecks": "No preparations are authorized for you.",
+    "expires": "Authorized until {time}",
+    "attempt": "Check {revision} · {id}",
+    "checkState": {
+      "checking": "Waiting for the original receipt. Do not submit again.",
+      "cleaning": "Result received. Confirming container removal.",
+      "passed": "Passed. The result is available for review.",
+      "failed": "The check failed. Review the cause before starting another check."
+    },
+    "cause": "Failure reason is {reason}.",
+    "reasons": {
+      "environment_mismatch": "a different environment",
+      "entry_failed": "an invalid entry point or result file",
+      "isolation_failed": "failed isolation checks",
+      "worker_failed": "worker failure",
+      "container_not_started": "a container startup failure",
+      "authorization_changed": "changed operator authorization",
+      "environment_unavailable_before_creation": "an unavailable environment",
+      "slot_occupied_before_creation": "an occupied execution slot",
+      "isolation_unavailable_before_creation": "missing isolation policy",
+      "invalid_execution_before_creation": "invalid probe input",
+      "prepare_connection_not_established": "no connection to the executor"
+    },
+    "unknownReason": "available in the execution receipt",
+    "check": "Start check",
+    "confirmCheck": "Review the image digest and pinned packages. This reserves an isolated container and runs only the platform probe."
   }
 }

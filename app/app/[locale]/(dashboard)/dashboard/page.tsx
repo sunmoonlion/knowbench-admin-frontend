@@ -39,7 +39,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           })}
         </p>
       </div>
-      {canPerform(session.user.roles, 'environment_desk') && (
+      {canPerform(session.user.roles, 'environment_panel') && (
         <ProgramEnvironments
           csrf={session.csrf_token}
           actor={session.user.actor_id}

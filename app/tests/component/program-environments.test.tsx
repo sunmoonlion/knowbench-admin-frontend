@@ -22,6 +22,7 @@ const row = {
   public_reason: null,
   mine: true,
   preparation_id: null,
+  result: null,
   actions: ['prepare', 'decline', 'transfer'],
 }
 const initial = { items: [row], cursor: null, baseline }
@@ -145,6 +146,95 @@ it('uses a separate transfer endpoint and discards a cancelled decision', async 
     expect.objectContaining({
       method: 'POST',
       body: { operation_id: expect.any(String), action: 'transfer', target: person, revision: 2 },
+    }),
+  )
+})
+
+const image = { ...row.environment, image_digest: 'sha256:' + 'b'.repeat(64) }
+const preparation_id = crypto.randomUUID()
+const check_id = crypto.randomUUID()
+it('limits operations to the grant and recovers a lost check receipt without dispatching twice', async () => {
+  const grant_digest = 'a'.repeat(64)
+  let operation_id = ''
+  mock.mockImplementation(async (url, options) => {
+    if (options?.method === 'POST') {
+      operation_id = (options.body as { operation_id: string }).operation_id
+      throw new Error('lost response')
+    }
+    const latest = {
+      check_id,
+      revision: 1,
+      image,
+      reason: null,
+      state: 'checking',
+      submitted_at: row.submitted_at,
+      completed_at: null,
+    }
+    if (url.includes('/receipts/')) return { ...latest, operation_id, preparation_id }
+    if (url !== api + '/checks') throw new Error('unexpected desk')
+    return [
+      {
+        preparation_id,
+        grant_digest,
+        image,
+        latest: operation_id ? latest : null,
+        environment: row.environment,
+        expires_at: new Date(Date.now() + 3600000).toISOString(),
+      },
+    ]
+  })
+  desk('operations')
+  fireEvent.click(await screen.findByText(t.check))
+  fireEvent.click(screen.getByText('确认启动自检'))
+  fireEvent.click(await screen.findByText(recovery.checkReceipt))
+  await screen.findByText(t.checkState.checking)
+  expect(screen.queryByText(t.check)).toBeNull()
+  expect(screen.queryByText(t.verify)).toBeNull()
+  expect(mock.mock.calls.filter(([, opt]) => opt?.method === 'POST')).toEqual([
+    [
+      api + '/checks/' + preparation_id,
+      {
+        method: 'POST',
+        csrfToken: 'test',
+        body: { operation_id, action: 'check', grant_digest, revision: 1 },
+      },
+    ],
+  ])
+})
+it('binds per-request acceptance to the displayed result', async () => {
+  const result = { check_id, image, completed_at: row.submitted_at }
+  mock.mockImplementation(async (_, options) =>
+    options?.method === 'POST'
+      ? {
+          action: 'verify',
+          revision: 3,
+          request_id: row.request_id,
+          operation_id: (options.body as { operation_id: string }).operation_id,
+        }
+      : {
+          ...initial,
+          items: [
+            {
+              ...row,
+              preparation_id,
+              result,
+              state: 'verification',
+              actions: ['verify', 'transfer'],
+            },
+          ],
+        },
+  )
+  desk()
+  fireEvent.click(await screen.findByText(t.open))
+  expect(screen.getByText(image.image_digest)).toBeVisible()
+  fireEvent.click(screen.getByText(t.verify))
+  fireEvent.click(screen.getByText('确认核验通过'))
+  await screen.findByText(/已记录/)
+  expect(mock).toHaveBeenCalledWith(
+    api + '/' + row.request_id + '/review',
+    expect.objectContaining({
+      method: 'POST',
+      body: { operation_id: expect.any(String), action: 'verify', check_id, revision: 2 },
     }),
   )
 })

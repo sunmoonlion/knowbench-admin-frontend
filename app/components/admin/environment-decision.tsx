@@ -54,7 +54,9 @@ export function EnvironmentDecision({
       ? !people.isError && !people.isFetching && people.data?.some((p) => p.actor_id === target)
       : mode === 'decline'
         ? !!reason.trim()
-        : true
+        : mode === 'verify'
+          ? !!row.result
+          : true
   return (
     <form
       className="min-w-0 space-y-3 border-t pt-3"
@@ -64,6 +66,7 @@ export function EnvironmentDecision({
         const fields: Record<string, string> = {}
         if (mode === 'transfer') fields.target = target
         if (mode === 'decline') fields.public_reason = reason.trim()
+        if (mode === 'verify' && row.result) fields.check_id = row.result.check_id
         void send(mode, fields)
       }}
     >

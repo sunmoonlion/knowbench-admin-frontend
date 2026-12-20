@@ -239,7 +239,8 @@
       "claim": "领取后由你核对要求，申请人能查看办理进度。",
       "prepare": "请先核对精确版本和公开依赖来源。本次只登记隔离准备作业。",
       "decline": "请写明不能满足的条件。可说明替代版本，原程序和绑定保持不变。",
-      "transfer": "改派后由新经办人继续，原经办人失去办理权限。"
+      "transfer": "改派后由新经办人继续，原经办人失去办理权限。",
+      "verify": "仅向这份申请反馈本次核验的镜像。维护者仍需核对使用资格、选用环境并试跑。"
     },
     "target": "新经办人",
     "choose": "选择经办人",
@@ -247,6 +248,38 @@
     "refreshPeers": "刷新经办人",
     "reason": "给申请人的原因与可选替代",
     "submit": "确认{action}",
-    "cancel": "取消"
+    "cancel": "取消",
+    "verify": "核验通过",
+    "evidence": "自检 {id} 于 {time} 通过。入口、依赖和隔离检查均符合要求。",
+    "image": "固定镜像 · Python {version}",
+    "checks": "程序环境自检",
+    "checkScope": "这里只列出你获准核对的云端准备作业。自检只运行平台检查程序。通过后由经办人分别核验各份申请。",
+    "refreshChecks": "刷新自检记录",
+    "noChecks": "当前没有获准自检的准备作业。",
+    "expires": "本次授权截至 {time}",
+    "attempt": "第 {revision} 次自检 · {id}",
+    "checkState": {
+      "checking": "等待原执行回执。请勿重新发起。",
+      "cleaning": "已收到执行结果，正在确认容器清退。",
+      "passed": "自检通过，可按申请核验。",
+      "failed": "本次自检失败。请核实原因后再决定是否重新发起。"
+    },
+    "cause": "失败原因为{reason}。",
+    "reasons": {
+      "environment_mismatch": "实际环境与批准版本不符",
+      "entry_failed": "入口或返回文件不符合要求",
+      "isolation_failed": "隔离检查未通过",
+      "worker_failed": "执行未成功",
+      "container_not_started": "容器未能启动",
+      "authorization_changed": "运维授权发生变化",
+      "environment_unavailable_before_creation": "供给器未提供该环境",
+      "slot_occupied_before_creation": "执行位置已占用",
+      "isolation_unavailable_before_creation": "缺少隔离策略",
+      "invalid_execution_before_creation": "自检内容不符合执行要求",
+      "prepare_connection_not_established": "未能连接执行端"
+    },
+    "unknownReason": "需核对执行回执",
+    "check": "启动自检",
+    "confirmCheck": "请核对镜像摘要和依赖版本。本次将占用一个隔离容器，不会运行用户程序。"
   }
 }
