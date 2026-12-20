@@ -104,7 +104,7 @@ it('核验原调用、版本和入口，不能冒认已执行或更换回执', (
     python: null,
   }
   const receipt = { ...program, result: 'succeeded', python: '3.13.1' }
-  const current = { checked_at: at, receipt, access: 'withdrawn' }
+  const current = { checked_at: at, receipt, access: 'withdrawn', interventions: [] }
   const issue = { ...data, execution: { ...data.execution, program }, program_check: current }
   const view = inspection.parse(issue)
   const { rerender } = render(<ProgramRecheck zh check={view.program_check} />)
@@ -147,6 +147,8 @@ it('紧急禁用单独授权。取消不写入，断线后只读核对同一问�
     action: 'suspend',
     revision: 1,
     owner_disabled: true,
+    versions: 1,
+    fingerprint: null,
     preview: 'a'.repeat(64),
     impact: {
       frozen: 1,
@@ -161,7 +163,7 @@ it('紧急禁用单独授权。取消不写入，断线后只读核对同一问�
   const check = { receipt, access: 'disabled', checked_at: at }
   const issue = { ...data, execution: { ...data.execution, program: receipt } }
   const refresh = vi.fn()
-  const show = (decision?: unknown) =>
+  const show = (...interventions: unknown[]) =>
     render(
       <NextIntlClientProvider locale="zh-CN" timeZone="Asia/Shanghai" messages={zh}>
         <ProgramDecision
@@ -169,7 +171,7 @@ it('紧急禁用单独授权。取消不写入，断线后只读核对同一问�
           csrf="test"
           disabled={false}
           refresh={refresh}
-          data={inspection.parse({ ...issue, program_check: { ...check, intervention: decision } })}
+          data={inspection.parse({ ...issue, program_check: { ...check, interventions } })}
         />
       </NextIntlClientProvider>,
     )
@@ -177,6 +179,32 @@ it('紧急禁用单独授权。取消不写入，断线后只读核对同一问�
   const plain = show()
   expect(screen.queryByRole('textbox')).toBeNull()
   plain.unmount()
+  expect(
+    inspection.safeParse({ ...issue, program_check: { ...check, intervention } }).success,
+  ).toBe(false)
+  const environment = {
+    ...intervention,
+    action: 'suspend_environment',
+    fingerprint: 'd'.repeat(64),
+    revision: 0,
+    versions: 12,
+    preview: 'e'.repeat(64),
+  }
+  for (const invalid of [
+    [environment, environment],
+    [{ ...environment, fingerprint: null }],
+    [{ ...intervention, versions: 2 }],
+  ]) {
+    expect(
+      inspection.safeParse({ ...issue, program_check: { ...check, interventions: invalid } })
+        .success,
+    ).toBe(false)
+  }
+  const both = show(intervention, environment)
+  expect(screen.getByText(/共 12 个程序版本/)).toBeVisible()
+  expect(screen.getByText(environment.fingerprint)).toBeVisible()
+  expect(screen.getAllByRole('textbox')).toHaveLength(2)
+  both.unmount()
   const first = show(intervention)
   const reason = '等待检查回执'
   const edit = screen.getByRole('textbox')

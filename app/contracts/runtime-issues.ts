@@ -8,7 +8,7 @@ import {
 
 const id = z.string().uuid()
 const timestamp = z.string().datetime({ offset: true })
-const intervention = z.enum(['suspend', 'reopen'])
+const intervention = z.enum(['suspend', 'reopen', 'suspend_environment', 'reopen_environment'])
 const count = z.number().int().nonnegative()
 export const decisionRef = z.strictObject({
   id,
@@ -32,6 +32,11 @@ const preview = z.strictObject({
   action: intervention,
   revision: count,
   owner_disabled: z.boolean(),
+  fingerprint: z
+    .string()
+    .regex(/^[a-f0-9]{64}$/)
+    .nullable(),
+  versions: count,
   preview: z.string().regex(/^[a-f0-9]{64}$/),
   impact: z.strictObject({
     frozen: count,
@@ -146,12 +151,13 @@ export const inspection = z
       .strictObject({
         checked_at: timestamp,
         receipt: reportedProgram,
-        intervention: preview.optional(),
+        interventions: z.array(preview).max(2),
         access: z.enum([
           'eligible',
           'method',
           'disabled',
           'suspended',
+          'environment_suspended',
           'withdrawn',
           'environment',
           'unverified',
@@ -211,11 +217,20 @@ export const inspection = z
     if (data.program_check) {
       const original = data.execution?.program
       const receipt = data.program_check.receipt
-      const decision = data.program_check.intervention
+      const { interventions, access } = data.program_check
       if (
-        (decision &&
-          (!!data.service ||
-            (decision.action === 'reopen') !== (data.program_check.access === 'suspended'))) ||
+        (data.service && interventions.length > 0) ||
+        new Set(interventions.map((d) => !!d.fingerprint)).size !== interventions.length ||
+        interventions.some((d) => {
+          if (d.action === 'reopen_environment' || d.action === 'suspend_environment')
+            return !d.fingerprint || (d.action === 'reopen_environment') !== (d.revision % 2 === 1)
+          return (
+            !!d.fingerprint ||
+            d.versions !== 1 ||
+            (access !== 'environment_suspended' &&
+              (d.action === 'reopen') !== (access === 'suspended'))
+          )
+        }) ||
         data.closed ||
         !data.task_id ||
         !original ||
