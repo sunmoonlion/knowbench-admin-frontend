@@ -103,7 +103,12 @@ it('核验原调用、版本和入口，不能冒认已执行或更换回执', (
     result: 'unverified',
     python: null,
   }
-  const receipt = { ...program, result: 'succeeded', python: '3.13.1' }
+  const receipt = {
+    ...program,
+    result: 'succeeded',
+    python: '3.13.1',
+    usage: { container: 'ended', seconds: '4', stop_requested: false },
+  }
   const current = { checked_at: at, receipt, access: 'withdrawn', interventions: [] }
   const issue = { ...data, execution: { ...data.execution, program }, program_check: current }
   const view = inspection.parse(issue)
@@ -113,6 +118,8 @@ it('核验原调用、版本和入口，不能冒认已执行或更换回执', (
     inspection.safeParse({ ...issue, program_check: { ...current, access: 'method' } }).success,
   ).toBe(false)
   expect(screen.getByText(/v2 · Python 3.13.1/)).toBeVisible()
+  expect(screen.getByText('4 秒')).toBeVisible()
+  expect(screen.getByText('已确认退出')).toBeVisible()
   expect(screen.queryByRole('button')).toBeNull()
   for (const patch of [
     { version: 3 },
