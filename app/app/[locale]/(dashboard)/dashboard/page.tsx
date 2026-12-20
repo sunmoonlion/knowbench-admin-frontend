@@ -1,3 +1,4 @@
+import { ProgramEnvironments } from '@/components/admin/program-environments'
 import { McpRequests } from '@/components/admin/mcp-requests'
 import { RuntimeIssues } from '@/components/admin/runtime-issues'
 import { canPerform } from '@/lib/staff-access'
@@ -38,6 +39,13 @@ export default async function DashboardPage({ params }: { params: Promise<{ loca
           })}
         </p>
       </div>
+      {canPerform(session.user.roles, 'environment_desk') && (
+        <ProgramEnvironments
+          csrf={session.csrf_token}
+          actor={session.user.actor_id}
+          roles={session.user.roles}
+        />
+      )}
       {canPerform(session.user.roles, 'intake_desk') && (
         <McpRequests
           csrf={session.csrf_token}

@@ -1,10 +1,16 @@
 import { rolesForPage } from './staff-access'
-import { Activity, Gauge, Inbox, Settings, type LucideIcon } from 'lucide-react'
+import { Activity, Boxes, Gauge, Inbox, Settings, type LucideIcon } from 'lucide-react'
 
 export type AdminNavigationItem = {
   key: string
   path: string
-  labelKey: 'dashboard' | 'settings' | 'runtimeIssues' | 'platformAgent' | 'mcpRequests'
+  labelKey:
+    | 'dashboard'
+    | 'settings'
+    | 'runtimeIssues'
+    | 'platformAgent'
+    | 'mcpRequests'
+    | 'environments'
   icon: LucideIcon
   requiredRoles?: readonly string[]
   pinned?: boolean
@@ -38,6 +44,13 @@ export const adminNavigation: readonly AdminNavigationItem[] = [
     labelKey: 'mcpRequests',
     icon: Inbox,
     requiredRoles: rolesForPage('mcp-requests'),
+  },
+  {
+    key: 'program-environments',
+    path: '/program-environments',
+    labelKey: 'environments',
+    icon: Boxes,
+    requiredRoles: rolesForPage('program-environments'),
   },
   {
     key: 'settings',

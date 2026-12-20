@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { PublicLabels } from './public-labels'
 import { Button } from '@/components/ui/button'
-import { ApiClientError, requestJson } from '@/lib/api/client'
+import { useReviewReceipt } from './review-receipt'
+import { requestJson } from '@/lib/api/client'
 import { randomUUID } from '@/lib/browser/random-uuid'
 import {
   api,
@@ -49,16 +50,40 @@ function Desk({ role, actor, csrf }: { role: Job; actor: string; csrf: string })
   const [phrase, edit] = useState('')
   const [cursors, move] = useState<string[]>([])
   const [chosen, choose] = useState<string | null>(null)
-  const [busy, setBusy] = useState(true)
-  const sending = useRef(false)
-  const [unresolved, hold] = useState<Pending | null>(null)
-  const [feedback, report] = useState('')
-  const [access, lost] = useState(false)
   const base = ['mcp-requests', actor, role]
   const params = new URLSearchParams(cursors.at(-1) ?? '')
   params.set('queue', queue === 'approved' ? 'accepted' : queue)
   if (query) params.set('q', query)
   const path = api + '?' + params
+  const receiptText = useTranslations('reviewReceipt')
+  const {
+    submit,
+    blocked,
+    report,
+    notice,
+    denied: access,
+  } = useReviewReceipt<Pending>({
+    storage,
+    csrf,
+    schema: pending,
+    label: (cmd) => t(cmd),
+    lookup: (ref) =>
+      api + (isDeployment(ref.command) ? '/deployment-receipts/' : '/receipts/') + ref.operation,
+    matches(ref, result) {
+      const ack = isDeployment(ref.command) ? deployment.parse(result) : receipt.parse(result)
+      return (
+        ack.operation_id === ref.operation &&
+        ack.action === ref.command &&
+        ('request_id' in ack
+          ? ack.request_id === ref.id && ack.revision === ref.revision + 1
+          : ack.service_id === ref.service && ack.revision === ref.version)
+      )
+    },
+    refresh: () => {
+      choose(null)
+      void cache.invalidateQueries({ queryKey: base })
+    },
+  })
   const results = useQuery({
     queryKey: [...base, path],
     queryFn: async ({ signal }) => page.parse(await requestJson(path, { signal })),
@@ -75,48 +100,12 @@ function Desk({ role, actor, csrf }: { role: Job; actor: string; csrf: string })
     refetchOnWindowFocus: 'always',
   })
   const refresh = () => cache.invalidateQueries({ queryKey: base })
-  const finish = () => {
-    sessionStorage.removeItem(storage)
-    hold(null)
-  }
-  useEffect(() => {
-    try {
-      const reference = sessionStorage.getItem(storage)
-      if (reference) hold(pending.parse(JSON.parse(reference)))
-      setBusy(false)
-    } catch {
-      report(t('storage'))
-    }
-  }, [storage, t])
-  const recover = async (ref: Pending) => {
-    const endpoint = isDeployment(ref.command) ? '/deployment-receipts/' : '/receipts/'
-    const response = await requestJson(api + endpoint + ref.operation)
-    confirm(ref, response)
-  }
-  const confirm = (ref: Pending, response: unknown) => {
-    const ack = isDeployment(ref.command) ? deployment.parse(response) : receipt.parse(response)
-    if (
-      ack.operation_id !== ref.operation ||
-      ack.action !== ref.command ||
-      ('request_id' in ack
-        ? ack.request_id !== ref.id || ack.revision !== ref.revision + 1
-        : ack.service_id !== ref.service || ack.revision !== ref.version)
-    )
-      throw new Error('receipt mismatch')
-    finish()
-    report(t('recorded', { action: t(ref.command), id: ref.id }))
-    choose(null)
-    void refresh()
-  }
   async function send(
     row: Item,
     command: Command,
     fields: Record<string, unknown>,
     service?: Service,
   ) {
-    if (unresolved || busy || sending.current) return
-    sending.current = true
-    setBusy(true)
     const ref = {
       id: row.request_id,
       revision: row.revision,
@@ -126,46 +115,10 @@ function Desk({ role, actor, csrf }: { role: Job; actor: string; csrf: string })
       version: service?.revision ?? null,
     }
     const deploy = isDeployment(command)
-    try {
-      try {
-        sessionStorage.setItem(storage, JSON.stringify(ref))
-      } catch {
-        report(t('storage'))
-        return
-      }
-      hold(ref)
-      report('')
-      const result = await requestJson(api + '/' + ref.id + (deploy ? '/deployments' : '/review'), {
-        method: 'POST',
-        csrfToken: csrf,
-        body: {
-          operation_id: ref.operation,
-          action: command,
-          ...(deploy ? { request_revision: row.revision } : { revision: row.revision }),
-          ...fields,
-        },
-      })
-      confirm(ref, result)
-    } catch (e) {
-      if (e instanceof ApiClientError && [400, 401, 403, 404, 409, 422].includes(e.status)) {
-        finish()
-        if (e.status === 401 || e.status === 403) lost(true)
-        report(
-          t(
-            e.status === 409 || e.status === 404
-              ? 'conflict'
-              : e.status === 422
-                ? 'invalid'
-                : 'denied',
-          ),
-        )
-        choose(null)
-        await refresh()
-      } else report(t('unknownReceipt'))
-    } finally {
-      setBusy(false)
-      sending.current = false
-    }
+    await submit(ref, api + '/' + ref.id + (deploy ? '/deployments' : '/review'), {
+      ...(deploy ? { request_revision: row.revision } : { revision: row.revision }),
+      ...fields,
+    })
   }
   const accountError = results.isError || catalog.isError
   const active =
@@ -189,29 +142,9 @@ function Desk({ role, actor, csrf }: { role: Job; actor: string; csrf: string })
     <section className="my-6 min-w-0 space-y-4 [overflow-wrap:anywhere]">
       <h2 className="text-xl font-semibold">{t('title')}</h2>
       <p className="text-muted-foreground text-sm">{t('boundary')}</p>
-      {feedback && <p role="status">{feedback}</p>}
-      {unresolved && (
-        <div className={card} role="alert">
-          <p>{t('pendingCheck', { id: unresolved.id })}</p>
-          <Button
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true)
-              try {
-                await recover(unresolved)
-              } catch {
-                report(t('unknownReceipt'))
-              } finally {
-                setBusy(false)
-              }
-            }}
-          >
-            {t('checkReceipt')}
-          </Button>
-        </div>
-      )}
+      {notice}
       {access ? (
-        <p role="alert">{t('denied')}</p>
+        <p role="alert">{receiptText('denied')}</p>
       ) : (
         <>
           {role === 'knowbench.integration' && !catalog.isError && catalog.data && (
@@ -280,14 +213,14 @@ function Desk({ role, actor, csrf }: { role: Job; actor: string; csrf: string })
                   owner={actor}
                   role={role}
                   options={catalog.data ?? []}
-                  blocked={busy || !!unresolved || catalog.isFetching || results.isFetching}
+                  blocked={blocked || catalog.isFetching || results.isFetching}
                   submit={send}
                 />
               )}
             </div>
           ) : results.data ? (
             <>
-              {chosen && <p role="alert">{t('conflict')}</p>}
+              {chosen && <p role="alert">{receiptText('conflict')}</p>}
               {!results.data.items.length && <p>{t('empty')}</p>}
               {results.data.items.map((row) => (
                 <article key={row.request_id} className={card}>
