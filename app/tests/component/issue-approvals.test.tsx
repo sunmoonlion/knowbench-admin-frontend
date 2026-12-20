@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { it, expect } from 'vitest'
-import { ApprovalTimeline } from '@/components/admin/approval-timeline'
+import { ApprovalTimeline } from '@/components/issue-evidence/approval-timeline'
+import { ProgramRecheck } from '@/components/admin/program-recheck'
 import { inspection } from '@/contracts/runtime-issues'
 const at = '2026-12-16T08:12:12Z'
 const id = crypto.randomUUID()
@@ -83,6 +84,46 @@ it('原报告和刷新范围逐项一致，拒绝新增请求、换审批来源�
   }
   for (const patch of [{ closed: true }, { task_id: null }, { execution: null }])
     expect(inspection.safeParse({ ...data, ...patch }).success).toBe(false)
+})
+
+it('核验原调用、版本和入口，不能冒认已执行或更换回执', () => {
+  const program = {
+    call_id: crypto.randomUUID(),
+    version: 2,
+    origin: 'direct',
+    entry: 'script_file',
+    result: 'unverified',
+    python: null,
+  }
+  const receipt = { ...program, result: 'succeeded', python: '3.13.1' }
+  const current = { checked_at: at, receipt, access: 'withdrawn' }
+  const issue = { ...data, execution: { ...data.execution, program }, program_check: current }
+  const view = inspection.parse(issue)
+  const { rerender } = render(<ProgramRecheck zh check={view.program_check} />)
+  expect(screen.getByText(/本版已撤下/)).toBeVisible()
+  expect(
+    inspection.safeParse({ ...issue, program_check: { ...current, access: 'method' } }).success,
+  ).toBe(false)
+  expect(screen.getByText(/v2 · Python 3.13.1/)).toBeVisible()
+  expect(screen.queryByRole('button')).toBeNull()
+  for (const patch of [
+    { version: 3 },
+    { call_id: crypto.randomUUID() },
+    { origin: 'method' },
+    { python: null },
+    { content: 'secret' },
+  ])
+    expect(
+      inspection.safeParse({
+        ...issue,
+        program_check: { ...current, receipt: { ...receipt, ...patch } },
+      }).success,
+    ).toBe(false)
+  for (const patch of [{ closed: true }, { task_id: null }, { execution: data.execution }])
+    expect(inspection.safeParse({ ...issue, ...patch }).success).toBe(false)
+  rerender(<ProgramRecheck zh check={undefined} />)
+  expect(screen.getByText(/当前无法核实原程序/)).toBeVisible()
+  expect(screen.queryByText(receipt.call_id)).toBeNull()
 })
 
 it('binds a service referral to its original and admits no private payload', () => {

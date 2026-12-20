@@ -1,87 +1,10 @@
 import { z } from 'zod'
 
-const approvalTime = z.string().datetime({ offset: true })
-const approvalStatus = z.strictObject({
-  kind: z.enum(['business', 'codex', 'unverified']),
-  requested_at: approvalTime,
-  decision: z.enum(['pending', 'approved', 'declined', 'expired', 'cancelled', 'unverified']),
-  decided_at: approvalTime.nullable(),
-  started_at: approvalTime.nullable(),
-  sent_at: approvalTime.nullable(),
-  result: z.enum([
-    'unverified',
-    'waiting',
-    'unsent',
-    'in_flight',
-    'completed',
-    'failed',
-    'declined',
-    'unknown',
-  ]),
-  received_at: approvalTime.nullable(),
-  access: z.enum(['unverified', 'recorded', 'expired', 'changed', 'withdrawn', 'ended', 'paused']),
-  withdrawn_at: approvalTime.nullable(),
-})
-export type ApprovalStatus = z.infer<typeof approvalStatus>
-
-const executionSummary = z.strictObject({
-  approvals: z.array(approvalStatus).min(1).optional(),
-  file: z
-    .strictObject({
-      target: z.enum(['sandbox', 'attempt']),
-      outcome: z.enum(['completed', 'failed', 'declined']),
-      versions: z.enum(['created', 'deleted', 'changed', 'unverified']),
-    })
-    .optional(),
-  selected: z
-    .strictObject({
-      number: z.number().int().positive(),
-      opened_at: z.string().datetime({ offset: true }),
-      member: z.enum(['original', 'separate']).nullable(),
-      isolation: z.enum(['verified', 'unverified']).nullable(),
-      comparison: z.enum(['different', 'same', 'unverified', 'model_changed']).nullable(),
-      operation: z
-        .enum([
-          'awaiting_approval',
-          'pending_dispatch',
-          'not_dispatched',
-          'dispatching',
-          'succeeded',
-          'failed',
-          'declined',
-          'cancelled',
-          'expired',
-          'unknown',
-        ])
-        .nullable(),
-    })
-    .nullish(),
-  duty: z.enum([
-    'program',
-    'interactor',
-    'planner',
-    'executor',
-    'reviewer',
-    'synthesizer',
-    'coordinator',
-  ]),
-  phase: z.enum(['blind', 'comparison', 'review', 'revision']).nullable(),
-  definition_version: z
-    .string()
-    .max(24)
-    .regex(/^[0-9]+(?:[.][0-9]+)*$/)
-    .nullable(),
-  role_version: z
-    .string()
-    .max(24)
-    .regex(/^[0-9]+(?:[.][0-9]+)*$/)
-    .nullable(),
-  model: z.enum(['matched', 'different', 'conflict', 'unknown', 'not_required']),
-  family: z.enum(['verified', 'unknown', 'not_required']),
-  operations: z.enum(['reported', 'unknown']),
-  debit: z.enum(['reported', 'unknown']),
-})
-export type ExecutionSummary = z.infer<typeof executionSummary>
+import {
+  approvalStatus,
+  executionSummary,
+  reportedProgram,
+} from '@/components/issue-evidence/contract'
 
 const id = z.string().uuid()
 const timestamp = z.string().datetime({ offset: true })
@@ -184,6 +107,20 @@ export const inspection = z
         definition: z.enum(['original', 'retained', 'compatible', 'unavailable', 'unknown']),
       })
       .nullish(),
+    program_check: z
+      .strictObject({
+        checked_at: timestamp,
+        receipt: reportedProgram,
+        access: z.enum([
+          'eligible',
+          'method',
+          'disabled',
+          'withdrawn',
+          'environment',
+          'unverified',
+        ]),
+      })
+      .optional(),
     approval_check: z
       .strictObject({ checked_at: timestamp, items: z.array(approvalStatus).min(1) })
       .optional(),
@@ -234,6 +171,22 @@ export const inspection = z
         (data.service.kind === 'task' ? data.service.key !== data.task_id : !!data.task_id))
     )
       return false
+    if (data.program_check) {
+      const original = data.execution?.program
+      const receipt = data.program_check.receipt
+      if (
+        data.closed ||
+        !data.task_id ||
+        !original ||
+        original.call_id !== receipt.call_id ||
+        original.version !== receipt.version ||
+        original.origin !== receipt.origin ||
+        (data.program_check.access === 'eligible' && receipt.origin !== 'direct') ||
+        (data.program_check.access === 'method' && receipt.origin !== 'method') ||
+        original.entry !== receipt.entry
+      )
+        return false
+    }
     if (!data.approval_check) return true
     const original = data.execution?.approvals
     return (

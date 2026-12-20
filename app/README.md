@@ -12,6 +12,11 @@ Tailwind/shadcn UI、同源 `/api` 接入和 Node standalone 构建。
 
 ## 本地开发
 
+运行问题的执行摘要、审批时间线和程序回执由 KnowBench 用户端统一维护。
+`components/issue-evidence` 是生成目录，在 `../../knowbench-web-frontend/app` 运行
+`node scripts/export-issue-evidence.mjs ../../knowbench-admin-frontend/app --check` 可核对内容。
+管理端专用的当前资格核查在 `components/admin/program-recheck.tsx`。
+
 ```bash
 nvm use 24.18.0
 corepack enable
