@@ -482,6 +482,15 @@ function ReviewPanel({
                           <p>
                             {op.heading} · {op.input_label} → {op.submit_label}
                           </p>
+                          {typeof op.format === 'object' && (
+                            <p>
+                              {t('localManifest', {
+                                version: op.format.version_label,
+                                size: op.format.bytes_label,
+                                digest: op.format.sha256_label,
+                              })}
+                            </p>
+                          )}
                           <p>{t('localScope')}</p>
                         </>
                       )}

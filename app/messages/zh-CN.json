@@ -174,6 +174,7 @@
     "localScope": "此处只核对操作定义。连接、窗口和账号由本人在指定电脑上确认。",
     "cloudBrowser": "云端浏览器 · 独立匿名会话，核验版本时不访问站点",
     "manifest": "原件清单",
+    "localManifest": "在已放行的窗口按「{version}」「{size}」「{digest}」核对文件版本、字节数和摘要。仅返回清单，不传文件。",
     "manifestControls": "核对同站 {path} 的文件链接，按「{version}」「{size}」「{digest}」读取版本、字节数和摘要。查询仅返回清单。",
     "browserScope": "每次只提交一次{input}，核对{input}和{output}。",
     "publicTools": "公开操作",

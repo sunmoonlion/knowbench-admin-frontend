@@ -174,6 +174,7 @@
     "localScope": "Only the operation definition is reviewed here. The owner confirms the connection, window and account on the selected computer.",
     "cloudBrowser": "Anonymous cloud browser · Check versions without opening the site",
     "manifest": "File listing",
+    "localManifest": "Check the version, byte count and digest against “{version}”, “{size}” and “{digest}” in the approved window. Only the listing is returned.",
     "manifestControls": "Check the file link at {path} on the same site. Read the version, byte count and digest from “{version}”, “{size}” and “{digest}”. Only the listing is returned.",
     "browserScope": "Submit {input} once. Verify {input} and {output}.",
     "publicTools": "Public tools",

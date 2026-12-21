@@ -81,9 +81,10 @@ it('looks up a lost receipt only in the original job and does not repeat the dec
   expect(mock.mock.calls.some(([path]) => path === api + '/receipts/' + operation)).toBe(true)
   expect(mock.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
 })
-it.each([false, true])(
+it.each(['date', 'cloud', 'paired'])(
   'shows registration and public catalog separately without exposing personal tools (listing %s)',
-  async (listing) => {
+  async (mode) => {
+    const listing = mode === 'cloud'
     const service = {
       service_id: crypto.randomUUID(),
       revision: 1,
@@ -106,7 +107,15 @@ it.each([false, true])(
           result_label: 'Received',
           sends: 'order',
           returns: 'date',
-          format: 'date',
+          format:
+            mode === 'paired'
+              ? {
+                  kind: 'file_manifest',
+                  version_label: '版本',
+                  bytes_label: '大小',
+                  sha256_label: '摘要',
+                }
+              : 'date',
           operation: 'check_delivery',
           revision: '3',
           policy_digest: 'b'.repeat(64),
@@ -184,6 +193,7 @@ it.each([false, true])(
       expect(await screen.findByText(/核对同站 \/export/)).toBeVisible()
       expect(screen.queryByText(t.localScope)).toBeNull()
     } else {
+      if (mode === 'paired') expect(screen.getByText(/在已放行的窗口按/)).toBeVisible()
       expect(screen.getByText(t.localScope)).toBeVisible()
       expect(screen.getByText(/Delivery.exe/)).toBeVisible()
       expect(screen.queryByText(t.cloudBrowser)).toBeNull()

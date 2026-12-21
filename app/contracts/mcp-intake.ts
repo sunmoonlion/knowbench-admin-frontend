@@ -25,6 +25,17 @@ export const page = z.strictObject({
   cursor: z.strictObject({ request_id: z.uuid(), submitted_at: stamp }).nullable(),
 })
 export const reviewers = z.array(z.strictObject({ actor_id: z.uuid(), name: z.string() }))
+const manifestLabel = z
+  .string()
+  .min(1)
+  .max(120)
+  .refine((s) => s === s.trim())
+const manifestLabels = z.strictObject({
+  kind: z.literal('file_manifest'),
+  version_label: manifestLabel,
+  bytes_label: manifestLabel,
+  sha256_label: manifestLabel,
+})
 const lookup = z.strictObject({
   input_label: z.string(),
   result_label: z.string(),
@@ -52,16 +63,12 @@ export const registry = z.array(
           location: z.literal('cloud_browser'),
           format: z.union([
             lookup.shape.format,
-            z.strictObject({
-              kind: z.literal('file_manifest'),
+            manifestLabels.extend({
               path: z
                 .string()
                 .max(512)
                 .regex(/^\/[a-zA-Z0-9_/-]*$/)
                 .refine((p) => !p.includes('//')),
-              version_label: z.string().trim().min(1).max(120),
-              bytes_label: z.string().trim().min(1).max(120),
-              sha256_label: z.string().trim().min(1).max(120),
             }),
           ]),
           driver: z.literal('@playwright/mcp'),
@@ -71,6 +78,7 @@ export const registry = z.array(
         }),
         lookup.extend({
           location: z.enum(['local_browser', 'local_desktop']),
+          format: z.union([lookup.shape.format, manifestLabels]),
           driver: z.literal('cua-driver'),
           source: z.string(),
           application_version: z.string().nullable(),
