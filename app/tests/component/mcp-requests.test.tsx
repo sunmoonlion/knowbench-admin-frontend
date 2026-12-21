@@ -81,62 +81,117 @@ it('looks up a lost receipt only in the original job and does not repeat the dec
   expect(mock.mock.calls.some(([path]) => path === api + '/receipts/' + operation)).toBe(true)
   expect(mock.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
 })
-it('shows registration and public catalog separately without exposing personal tools', async () => {
-  const service = {
-    service_id: crypto.randomUUID(),
-    revision: 1,
-    provider: 'Lab',
-    name: 'Mail',
-    purpose: 'Read',
-    environment: 'test',
-    endpoint: 'https://mail.example/mcp',
-    authentication: ['bearer'],
-    lookup_operations: [
-      {
-        location: 'local_desktop',
-        driver: 'cua-driver',
-        version: '0.76.8',
-        source: 'Delivery.exe',
-        application_version: '1.2.3',
-        heading: 'Delivery',
-        submit_label: 'Check',
-        input_label: 'Order',
-        result_label: 'Received',
-        sends: 'order',
-        returns: 'date',
-        format: 'date',
-        operation: 'check_delivery',
-        revision: '3',
-        policy_digest: 'b'.repeat(64),
-      },
-    ],
-    audience: 'personal',
-    basis: 'f'.repeat(64),
-    status: 'ready',
-    attempt: crypto.randomUUID(),
-    fault: null,
-    checked_at: item.submitted_at,
-    public_status: 'login',
-    public_count: null,
-  }
-  expect(registry.safeParse([{ ...service, private_count: 3 }]).success).toBe(false)
-  vi.mocked(requestJson).mockImplementation(async (path) =>
-    path === api + '/registry'
-      ? [service]
-      : {
-          items: [{ ...item, state: 'accepted', service_id: service.service_id, actions: [] }],
-          cursor: null,
+it.each([false, true])(
+  'shows registration and public catalog separately without exposing personal tools (listing %s)',
+  async (listing) => {
+    const service = {
+      service_id: crypto.randomUUID(),
+      revision: 1,
+      provider: 'Lab',
+      name: 'Mail',
+      purpose: 'Read',
+      environment: 'test',
+      endpoint: 'https://mail.example/mcp',
+      authentication: ['bearer'],
+      lookup_operations: [
+        {
+          location: 'local_desktop',
+          driver: 'cua-driver',
+          version: '0.76.8',
+          source: 'Delivery.exe',
+          application_version: '1.2.3',
+          heading: 'Delivery',
+          submit_label: 'Check',
+          input_label: 'Order',
+          result_label: 'Received',
+          sends: 'order',
+          returns: 'date',
+          format: 'date',
+          operation: 'check_delivery',
+          revision: '3',
+          policy_digest: 'b'.repeat(64),
         },
-  )
-  desk('knowbench.operations')
-  fireEvent.click(await screen.findByRole('button', { name: t.detail }))
-  await screen.findByText(t.ready)
-  expect(screen.getByText(t.localScope)).toBeVisible()
-  expect(screen.getByText(/Delivery.exe/)).toBeVisible()
-  expect(screen.queryByText(t.cloudBrowser)).toBeNull()
-  expect(await screen.findByText(new RegExp(t.login))).toBeVisible()
-  expect(screen.queryByRole('button', { name: t.accept })).toBeNull()
-})
+      ],
+      audience: 'personal',
+      basis: 'f'.repeat(64),
+      status: 'ready',
+      attempt: crypto.randomUUID(),
+      fault: null,
+      checked_at: item.submitted_at,
+      public_status: 'login',
+      public_count: null,
+    }
+    expect(registry.safeParse([{ ...service, private_count: 3 }]).success).toBe(false)
+    const listed = {
+      ...service,
+      service_id: crypto.randomUUID(),
+      authentication: ['none'],
+      lookup_operations: [
+        {
+          location: 'cloud_browser',
+          site: 'https://orders.example/form',
+          driver: '@playwright/mcp',
+          version: '0.0.88',
+          browser: '149',
+          input_label: '编号',
+          result_label: '发货明细',
+          sends: 'order',
+          returns: 'file',
+          format: {
+            kind: 'file_manifest',
+            path: '/export',
+            version_label: '文件版本',
+            bytes_label: '字节数',
+            sha256_label: 'SHA-256',
+          },
+          result_path: '/result',
+          operation: 'check_list',
+          revision: '1',
+          policy_digest: 'c'.repeat(64),
+        },
+      ],
+    }
+    expect(registry.safeParse([listed]).success).toBe(true)
+    expect(
+      registry.safeParse([
+        {
+          ...service,
+          lookup_operations: [
+            { ...service.lookup_operations[0], format: listed.lookup_operations[0].format },
+          ],
+        },
+      ]).success,
+    ).toBe(false)
+    vi.mocked(requestJson).mockImplementation(async (path) =>
+      path === api + '/registry'
+        ? [listing ? listed : service]
+        : {
+            items: [
+              {
+                ...item,
+                state: 'accepted',
+                service_id: listing ? listed.service_id : service.service_id,
+                actions: [],
+              },
+            ],
+            cursor: null,
+          },
+    )
+    desk('knowbench.operations')
+    fireEvent.click(await screen.findByRole('button', { name: t.detail }))
+    await screen.findByText(t.ready)
+    if (listing) {
+      expect(await screen.findByText(/核对同站 \/export/)).toBeVisible()
+      expect(screen.queryByText(t.localScope)).toBeNull()
+    } else {
+      expect(screen.getByText(t.localScope)).toBeVisible()
+      expect(screen.getByText(/Delivery.exe/)).toBeVisible()
+      expect(screen.queryByText(t.cloudBrowser)).toBeNull()
+    }
+    expect(await screen.findByText(new RegExp(t.login))).toBeVisible()
+    expect(screen.queryByRole('button', { name: t.accept })).toBeNull()
+  },
+)
 
 it('corrects one published operation without an intake decision or account fields', async () => {
   const c = zh.publicLabels,

@@ -50,6 +50,20 @@ export const registry = z.array(
       z.discriminatedUnion('location', [
         lookup.extend({
           location: z.literal('cloud_browser'),
+          format: z.union([
+            lookup.shape.format,
+            z.strictObject({
+              kind: z.literal('file_manifest'),
+              path: z
+                .string()
+                .max(512)
+                .regex(/^\/[a-zA-Z0-9_/-]*$/)
+                .refine((p) => !p.includes('//')),
+              version_label: z.string().trim().min(1).max(120),
+              bytes_label: z.string().trim().min(1).max(120),
+              sha256_label: z.string().trim().min(1).max(120),
+            }),
+          ]),
           driver: z.literal('@playwright/mcp'),
           site: z.string().startsWith('https://'),
           result_path: z.string().startsWith('/'),

@@ -460,6 +460,16 @@ function ReviewPanel({
                           <p>
                             {op.site} → {op.result_path}
                           </p>
+                          {typeof op.format === 'object' && (
+                            <p className="[overflow-wrap:anywhere]">
+                              {t('manifestControls', {
+                                path: op.format.path,
+                                version: op.format.version_label,
+                                size: op.format.bytes_label,
+                                digest: op.format.sha256_label,
+                              })}
+                            </p>
+                          )}
                         </>
                       ) : (
                         <>
@@ -477,7 +487,8 @@ function ReviewPanel({
                       )}
                       <p>{t('browserScope', { input: op.input_label, output: op.result_label })}</p>
                       <p>
-                        {op.sends} → {op.returns} · {op.format}
+                        {op.sends} → {op.returns} ·{' '}
+                        {typeof op.format === 'string' ? op.format : t('manifest')}
                       </p>
                       <p className="font-mono text-xs">SHA-256 {op.policy_digest}</p>
                     </div>
