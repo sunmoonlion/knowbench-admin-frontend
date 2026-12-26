@@ -81,7 +81,7 @@ it('looks up a lost receipt only in the original job and does not repeat the dec
   expect(mock.mock.calls.some(([path]) => path === api + '/receipts/' + operation)).toBe(true)
   expect(mock.mock.calls.every(([, init]) => !init?.method || init.method === 'GET')).toBe(true)
 })
-it.each(['date', 'cloud', 'paired'])(
+it.each(['date', 'cloud', 'paired', 'changed'])(
   'shows registration and public catalog separately without exposing personal tools (listing %s)',
   async (mode) => {
     const listing = mode === 'cloud'
@@ -173,7 +173,20 @@ it.each(['date', 'cloud', 'paired'])(
     ).toBe(false)
     vi.mocked(requestJson).mockImplementation(async (path) =>
       path === api + '/registry'
-        ? [listing ? listed : service]
+        ? [
+            mode === 'changed'
+              ? {
+                  ...service,
+                  status: 'unknown',
+                  fault: 'registration_changed',
+                  attempt: null,
+                  checked_at: null,
+                  public_status: null,
+                }
+              : listing
+                ? listed
+                : service,
+          ]
         : {
             items: [
               {
@@ -188,6 +201,13 @@ it.each(['date', 'cloud', 'paired'])(
     )
     desk('knowbench.operations')
     fireEvent.click(await screen.findByRole('button', { name: t.detail }))
+    if (mode === 'changed') {
+      expect(await screen.findByText(t.registrationChanged)).toBeVisible()
+      for (const name of [t.stop, t.check, t.retry, t.verify]) {
+        expect(screen.queryByRole('button', { name })).toBeNull()
+      }
+      return
+    }
     await screen.findByText(t.ready)
     if (listing) {
       expect(await screen.findByText(/核对同站 \/export/)).toBeVisible()

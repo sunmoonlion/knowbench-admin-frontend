@@ -147,6 +147,7 @@
     "unknown": "Status unavailable. Check the original job.",
     "failed": "Verification failed",
     "incomplete": "Incomplete operation list. Check the service before trying again.",
+    "registrationChanged": "This configuration differs from the verified registration. Review the execution location and operations, then verify a new revision. After approval, users must reconnect and select the operations again.",
     "missing": "Receipt missing. Check the original job first.",
     "attempt": "Job ID",
     "claim": "Claim",

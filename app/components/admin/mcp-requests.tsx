@@ -518,6 +518,11 @@ function ReviewPanel({
                     : t(service.public_status)}
                 </p>
               )}
+              {service.fault === 'registration_changed' && (
+                <p role="alert" className="text-destructive">
+                  {t('registrationChanged')}
+                </p>
+              )}
               {service.fault === 'missing_receipt' && <p>{t('missing')}</p>}
               {service.attempt && (
                 <p>
